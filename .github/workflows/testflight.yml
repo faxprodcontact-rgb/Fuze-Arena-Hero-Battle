@@ -15,8 +15,9 @@
 # Xcode crée lui-même le certificat et le profil (signature automatique avec la clé). Le numéro de chaque envoi est
 # le numéro de la fabrication (github.run_number), toujours plus grand ; la version est celle de src/game/version.ts.
 #
-# La connexion Google / Apple est ÉTEINTE dans l'application pour l'instant (fenêtre « Bientôt disponible », on joue en
-# invité) : dans une application, elle doit passer par des modules natifs (docs/connexion-comptes.md §3), pas encore faits.
+# Connexion Google / Apple (allumée depuis la v0.78.0) : la page de Google / Apple s'ouvre dans le navigateur du
+# téléphone et revient dans l'application par l'adresse « com.fuzearena.herobattle://login-callback » (déclarée plus bas,
+# et autorisée dans Supabase → Authentication → URL Configuration → Redirect URLs). Code : src/game/auth-supabase.ts.
 name: TestFlight
 
 on:
@@ -69,7 +70,10 @@ jobs:
           printf '%s\n' "${{ secrets.APPSTORE_KEY_P8 }}" > "$HOME/private_keys/AuthKey_${KEY_ID}.p8"
 
       - name: Construction du jeu
-        # sans VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY : la connexion Google / Apple reste éteinte (voir en haut)
+        env:
+          # valeurs PUBLIQUES du projet Supabase du jeu (les mêmes que site-test.yml) : elles allument la connexion
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://fervxczzgbbyawaqzrxj.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'sb_publishable_Tw5VsJpYBNSALG0MRCnAjQ_f3Rdc3RY' }}
         run: |
           npm ci
           npm run build
@@ -118,6 +122,13 @@ jobs:
           pb "Add :UIViewControllerBasedStatusBarAppearance bool false"
           pb "Delete :UIStatusBarStyle" || true
           pb "Add :UIStatusBarStyle string UIStatusBarStyleLightContent"
+          # l'adresse de retour de la connexion Google / Apple (voir en haut)
+          pb "Delete :CFBundleURLTypes" || true
+          pb "Add :CFBundleURLTypes array"
+          pb "Add :CFBundleURLTypes:0 dict"
+          pb "Add :CFBundleURLTypes:0:CFBundleURLName string $BUNDLE"
+          pb "Add :CFBundleURLTypes:0:CFBundleURLSchemes array"
+          pb "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string $BUNDLE"
           # pas de chiffrement particulier (évite la question d'Apple à chaque envoi)
           pb "Delete :ITSAppUsesNonExemptEncryption" || true
           pb "Add :ITSAppUsesNonExemptEncryption bool false"
