@@ -23,6 +23,15 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
   met pas `art/vecto/repos/`, le jeu montre alors l'image fixe), à republier à chaque envoi.
 - Publier : changer `src/game/version.ts`, `npx tsc --noEmit`, `npm test`, `npm run build`, une note courte dans
   `docs/journal.md`, commit, envoi, copie claude.ai.
+- **TestFlight** (28/11, même méthode qu'AVA) : GitHub → Actions → « TestFlight » → Run workflow. Le fichier
+  `.github/workflows/testflight.yml` vit sur la branche **`main`** (seul endroit où GitHub propose le bouton) et prend le
+  jeu sur la branche choisie (par défaut celle du site de test). Le jeu construit (`dist/`) est emballé en application
+  iPhone par Capacitor **pendant la fabrication** (rien dans le code du jeu, pas de dossier `ios/`), signé par Xcode avec
+  la clé App Store Connect (secrets `APPLE_TEAM_ID`, `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_P8`, la même clé
+  qu'AVA) puis envoyé. Bundle ID `com.fuzearena.herobattle`, version = `src/game/version.ts`, numéro = numéro de la
+  fabrication. Case « Essai seulement » : simulateur + captures d'écran, rien n'est envoyé. iPhone seulement, portrait.
+  La connexion Google / Apple y est **éteinte** (pas de `VITE_SUPABASE_*` : « Bientôt disponible », invité) tant que les
+  modules natifs ne sont pas faits (`docs/connexion-comptes.md` §3).
 - Disposition (inspirée d'AFK Arena / Idle Heroes) : accueil = combat permanent (`idle-scene.ts`) avec médaillons sur
   les bords (colonnes repliables), coffre / Combattre / butin rapide en bas ; écran de préparation (`screens/prep.tsx`)
   avant chaque combat ; réglages par l'avatar (plus aucun outil de test dans le jeu depuis la v0.56.0 : les modes
