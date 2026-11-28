@@ -29,8 +29,10 @@ jobs:
       # GitHub → Settings → Secrets and variables → Actions → onglet « Variables ». Absentes : la connexion reste éteinte.
       - run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          # valeurs PUBLIQUES du projet Supabase du jeu (compte dédié, 28/11) : elles allument la connexion Google / Apple ;
+          # une variable du dépôt (Settings → Variables) les remplace si elle existe
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://fervxczzgbbyawaqzrxj.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'sb_publishable_Tw5VsJpYBNSALG0MRCnAjQ_f3Rdc3RY' }}
       - run: touch dist/.nojekyll
       - uses: peaceiris/actions-gh-pages@v4
         with:

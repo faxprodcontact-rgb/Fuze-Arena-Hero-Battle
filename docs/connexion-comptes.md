@@ -58,6 +58,10 @@ Prévoir environ 1 h 30. Garde une note (papier ou gestionnaire de mots de passe
 > Tables `players` et `saves` créées, lecture de sa seule ligne (`supabase/migrations/`). L'ancien compte et son
 > ancien projet ne servent plus au jeu (rien n'y a été touché). Reste : Google et Apple (§2.2 à 2.4), puis les deux
 > variables GitHub (§2.5) **seulement quand Google et Apple marchent** (sinon les boutons s'allument pour rien).
+> **28/11, suite** : Google (projet Google Cloud « Fuze Arena », écran en mode Test) et Apple (Team ID `UKTZN6C893`,
+> Key ID `ADJC2R5DVU`, App ID `com.fuzearena.herobattle`, Services ID `com.fuzearena.herobattle.web`) branchés dans
+> Supabase ; la connexion est ALLUMÉE sur le site de test (valeurs publiques écrites dans `site-test.yml`). La clé
+> secrète Apple a été fabriquée le 28/11 (valable 180 jours : à refaire avant fin mai 2027, même recette Terminal).
 
 Décidé : au début de l'étape 3, on supprime l'ancien projet « Fuze Arena » (après une sauvegarde) pour faire de la
 place, et on garde le projet AVA.
