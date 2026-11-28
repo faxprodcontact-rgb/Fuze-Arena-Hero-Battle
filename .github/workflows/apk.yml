@@ -1,0 +1,191 @@
+# Fabrique l'application Android de Fuze Arena – Hero Battle (un fichier .apk à installer à la main, pour les essais).
+# Se lance à la main : GitHub → Actions → « Application Android (.apk) » → Run workflow.
+# Le fichier est ensuite téléchargeable par tout le monde, toujours à la même adresse :
+#   https://github.com/faxprodcontact-rgb/Fuze-Arena-Hero-Battle/releases/download/android/Fuze-Arena.apk
+#
+# Ce fichier vit sur la branche « main » (comme testflight.yml) ; le jeu est pris sur la branche choisie au lancement.
+# Le jeu (site web, Vite) est construit puis emballé par Capacitor ; le projet Android est fabriqué ici à chaque fois.
+#
+# Signature : une clé d'ESSAI, toujours la même (sinon une nouvelle version ne peut pas remplacer l'ancienne sur le
+# téléphone). Elle est dans les secrets ANDROID_KEYSTORE_B64 (le fichier .p12 en base64, alias « fuze ») et
+# ANDROID_KEYSTORE_PASSWORD ; le propriétaire en garde une copie sur son Mac. Pour le Play Store, il faudra une vraie
+# clé et un format .aab.
+#
+# La connexion Google / Apple est ÉTEINTE dans l'application pour l'instant (comme sur iPhone, voir testflight.yml).
+name: Application Android (.apk)
+
+on:
+  workflow_dispatch:
+    inputs:
+      branche:
+        description: Branche du jeu à emballer
+        default: claude/nifty-cori-j7efrw
+      essai:
+        description: Essai seulement (émulateur + captures d'écran, le fichier n'est pas publié)
+        type: boolean
+        default: false
+
+concurrency:
+  group: apk
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      BUNDLE: com.fuzearena.herobattle
+      NOM: Fuze Arena
+      CAPACITOR: 8.6.3
+      APK: Fuze-Arena.apk
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branche }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Construction du jeu
+        # sans VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY : la connexion Google / Apple reste éteinte (voir en haut)
+        run: |
+          npm ci
+          npm run build
+          test -f dist/index.html
+
+      - name: Projet Android (Capacitor)
+        run: |
+          npm install --no-save "@capacitor/core@$CAPACITOR" "@capacitor/cli@$CAPACITOR" "@capacitor/android@$CAPACITOR" sharp
+          cat > capacitor.config.json <<JSON
+          {
+            "appId": "$BUNDLE",
+            "appName": "$NOM",
+            "webDir": "dist",
+            "backgroundColor": "#150f36",
+            "android": { "backgroundColor": "#150f36" }
+          }
+          JSON
+          npx cap add android
+          npx cap sync android
+          test -f android/app/build.gradle
+
+      - name: Icône, écran de lancement, réglages de l'application
+        run: |
+          set -e
+          RES=android/app/src/main/res
+          cat > icones.mjs <<'JS'
+          // l'icône du jeu à toutes les tailles d'Android, et un écran de lancement uni (l'écran de chargement du jeu prend le relais)
+          import sharp from 'sharp';
+          import { readdirSync, existsSync } from 'node:fs';
+          const src = 'public/art/ui-px/icone-1024.png', res = 'android/app/src/main/res';
+          const tailles = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
+          for (const [nom, k] of Object.entries(tailles)) {
+            const s = Math.round(48 * k), f = Math.round(108 * k), i = Math.round(72 * k), p = Math.round((f - i) / 2);
+            const dir = `${res}/mipmap-${nom}`;
+            await sharp(src).resize(s, s).png().toFile(`${dir}/ic_launcher.png`);
+            const rond = Buffer.from(`<svg width="${s}" height="${s}"><circle cx="${s / 2}" cy="${s / 2}" r="${s / 2}"/></svg>`);
+            await sharp(src).resize(s, s).composite([{ input: rond, blend: 'dest-in' }]).png().toFile(`${dir}/ic_launcher_round.png`);
+            await sharp(src).resize(i, i)
+              .extend({ top: p, bottom: f - i - p, left: p, right: f - i - p, background: { r: 0, g: 0, b: 0, alpha: 0 } })
+              .png().toFile(`${dir}/ic_launcher_foreground.png`);
+          }
+          const uni = await sharp({ create: { width: 480, height: 800, channels: 3, background: '#150f36' } }).png().toBuffer();
+          for (const d of readdirSync(res)) {
+            if (existsSync(`${res}/${d}/splash.png`)) await sharp(uni).toFile(`${res}/${d}/splash.png`);
+          }
+          JS
+          node icones.mjs
+          sed -i -E 's/#[0-9A-Fa-f]{6,8}/#150F36/' "$RES/values/ic_launcher_background.xml"
+          cat "$RES/values/ic_launcher_background.xml"
+          # toujours debout (portrait)
+          sed -i '0,/<activity/s//<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
+          grep -n 'screenOrientation' android/app/src/main/AndroidManifest.xml
+          # version (src/game/version.ts) et numéro de fabrication (Android n'installe une mise à jour que s'il est plus grand)
+          VERSION=$(sed -n "s/.*APP_VERSION = '\([0-9.]*\)'.*/\1/p" src/game/version.ts)
+          test -n "$VERSION"
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"$VERSION\"/" android/app/build.gradle
+          grep -n -E 'versionCode|versionName|applicationId' android/app/build.gradle
+          echo "Version $VERSION, fabrication ${{ github.run_number }}"
+
+      - name: Fabrication de l'application
+        run: |
+          cd android
+          ./gradlew --no-daemon -q assembleRelease
+          ls -la app/build/outputs/apk/release
+
+      - name: Signature
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_B64" && test -n "$KEYSTORE_PASSWORD"
+          OUTILS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/essai.p12"
+          "$OUTILS/zipalign" -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligne.apk"
+          "$OUTILS/apksigner" sign --ks "$RUNNER_TEMP/essai.p12" --ks-type PKCS12 --ks-key-alias fuze \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$APK" "$RUNNER_TEMP/aligne.apk"
+          rm "$RUNNER_TEMP/essai.p12"
+          "$OUTILS/apksigner" verify --print-certs "$APK" | head -3
+          "$OUTILS/aapt2" dump badging "$APK" | head -4
+          ls -la "$APK"
+
+      - name: KVM (pour l'émulateur)
+        if: ${{ inputs.essai }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Essai dans l'émulateur (captures d'écran)
+        if: ${{ inputs.essai }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          disable-animations: false
+          script: |
+            mkdir -p captures
+            adb install Fuze-Arena.apk
+            adb shell monkey -p com.fuzearena.herobattle -c android.intent.category.LAUNCHER 1
+            sleep 25 && adb exec-out screencap -p > captures/ecran-1.png
+            sleep 20 && adb exec-out screencap -p > captures/ecran-2.png
+            sleep 20 && adb exec-out screencap -p > captures/ecran-3.png
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.essai }}
+        with:
+          name: captures
+          path: captures
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fuze-Arena-apk
+          path: ${{ env.APK }}
+          retention-days: 30
+
+      # Le fichier est publié dans la « release » nommée « android » du dépôt (remplacé à chaque fois) : une adresse
+      # fixe, que n'importe qui peut ouvrir sur son téléphone, sans compte GitHub.
+      - name: Publication (adresse de téléchargement fixe)
+        if: ${{ !inputs.essai }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(sed -n "s/.*APP_VERSION = '\([0-9.]*\)'.*/\1/p" src/game/version.ts)
+          NOTE="Fuze Arena – Hero Battle pour Android, version $VERSION (fabrication n° ${{ github.run_number }}). Version d'essai, à installer à la main."
+          if gh release view android -R "${{ github.repository }}" > /dev/null 2>&1; then
+            gh release edit android -R "${{ github.repository }}" --notes "$NOTE"
+          else
+            gh release create android -R "${{ github.repository }}" --target main --title "Application Android (essai)" --notes "$NOTE"
+          fi
+          gh release upload android "$APK" -R "${{ github.repository }}" --clobber
