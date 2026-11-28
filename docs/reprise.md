@@ -1,0 +1,68 @@
+# Reprise — où on en est (28/11/2026, fin de la longue conversation)
+
+À lire en premier dans une nouvelle conversation (avec `CLAUDE.md`). Détail de chaque version : `docs/journal.md`.
+
+## Version en ligne : v0.76.0
+
+- Site de test : https://faxprodcontact-rgb.github.io/Fuze-Arena-Hero-Battle/ (branche `claude/nifty-cori-j7efrw`).
+- Copie claude.ai : https://claude.ai/artifact/EigGhykFPgfeb7L1UoYfDX (version 108 = v0.76.0).
+- Tout ouvrir pour tester : `?tout=1` (rester ouvert sur le téléphone), `?tout=0` pour revenir au jeu normal.
+
+## Fait pendant cette conversation (27-28/11)
+
+1. **Mode Événement** (v0.71.0) et retouches de la fiche héros / liste des héros (v0.71.1).
+2. **Grand équilibrage sur le vrai jeu** (v0.72-0.73) : 5 à 7 mois pour 3 × 20 min par jour, payeur ~2× plus vite ;
+   ordre des régions vent → eau → terre → feu (×2), boss de fin de région seul ; déblocages des modes ; tutoriel qui
+   commence SANS héros (premier tirage au hasard, cadeau de 10 invocations) ; 7e jour de connexion = Légendaire au choix ;
+   avantage d'élément 20 % ; **héros joker** (golem de cristal, gagné au 20e niveau d'une zone d'Événement, sert
+   seulement aux fusions). Outils : `simulations/vrai-jeu.ts`, `calibrer-vrai.ts`, `heros.ts` ; résultats dans
+   `docs/simulations.md`.
+3. **Icône de l'appli** = tête d'Elvyn (`refonte-graphique/ui-moderne/icone/icone.py`). Logo du chargement : le propriétaire
+   a REFUSÉ la version « pierre et cristaux » ; on a seulement refait le ruban « HERO BATTLE » et les 2 épées.
+4. **Sorts spéciaux** : plus spectaculaires (v0.74.0), puis style « pro » pour les 47 héros (v0.75.0, `heros/effets_pro.py`).
+   Page pour les regarder tous : https://claude.ai/artifact/Wq21Hj6tnBR5yfCHzuXGAH (lecteur fait dans le brouillon).
+5. **v0.76.0** :
+   - contrôle automatique des combats (37 combats) → sorts et effets rentrés dans l'écran au bord (`keepInside()` de
+     `hd-fight.ts`) ; tous les coups arrivent sur la bonne cible (11 corps à corps un peu à côté sur 926, à l'arrivée d'une vague) ;
+   - **Colisée en 1 contre 1** : seuls les 2 combattants à l'écran, le suivant apparaît à la place du vaincu (lumière) ;
+   - **coffre** de l'accueil plus net ; **invocation** : le portail ne bouge plus au lancement, une lumière monte dedans ;
+   - **pages légales en ligne** (faites des textes du jeu `legal.ts` par `legal-pages.ts`) : `accueil.html` (présentation),
+     `confidentialite.html`, `conditions.html`, `mentions.html` ; éditeur **Simon Ribic EI, nom commercial FAXSTUDIO**,
+     SIRET 780 023 925 00032, Faulquemont (57380), contact faxprod.contact@gmail.com ; nom du jeu partout
+     « Fuze Arena - Hero Battle » (tiret simple, comme chez Google).
+
+## Serveur et connexion (28/11)
+
+- **Supabase** : compte DÉDIÉ au jeu, projet « Fuze Arena - Hero Battle » (`fervxczzgbbyawaqzrxj`, Irlande), joint par
+  l'API avec un jeton rangé dans les secrets réseau de l'environnement cloud (hôte `api.supabase.com`). Le connecteur
+  Supabase de Claude = l'ANCIEN compte : ne plus y toucher pour le jeu. Tables `players` et `saves` (lecture de sa seule
+  ligne, écritures plus tard par des fonctions du serveur) : `supabase/migrations/`. Toujours l'accord du propriétaire avant
+  de modifier quoi que ce soit.
+- **Google** : projet Google Cloud « Fuze Arena », application **publiée** (tout le monde peut se connecter), branchée dans
+  Supabase. Reste : la **validation du branding** (nom + logo sur l'écran Google) : site validé dans la Search Console
+  (fichier `public/google0490fdbb28a0109e.html`, à ne jamais supprimer), page d'accueil = `accueil.html` ; renvoyer la
+  demande le 29/11 après 18 h (Centre de validation → « J'ai corrigé les problèmes »).
+- **Apple** : Team ID `UKTZN6C893`, Key ID `ADJC2R5DVU`, App ID `com.fuzearena.herobattle`, Services ID
+  `com.fuzearena.herobattle.web` (description « Fuze Arena - Hero Battle »), branchés dans Supabase. La **clé secrète**
+  (fabriquée par une commande Terminal sur le Mac du propriétaire, à partir de `AuthKey_ADJC2R5DVU.p8` dans Téléchargements ;
+  recette : demander à Claude, elle est dans la conversation du 28/11 et se refait facilement) **expire tous les 180 jours**
+  (prochaine fois avant le 27/05/2027).
+- **Connexion allumée** sur le site de test (valeurs publiques dans `.github/workflows/site-test.yml`) : Réglages (avatar)
+  → Compte → logo Google ou Apple. À faire confirmer par le propriétaire : le retour dans le jeu après la connexion.
+- Guide complet : `docs/connexion-comptes.md`.
+
+## Rappels programmés (arrivent dans l'ancienne conversation)
+
+- 29/11/2026 18 h : relancer la validation du branding Google (`trig_013g3HrEoXPyA9PpyB1ftqoH`).
+- 13/05/2027 9 h : refaire la clé secrète Apple (`trig_01HdLFKh4cjd2YwgRyq8FEce`).
+
+## Prochaines étapes proposées
+
+1. **TestFlight** (demandé) : même méthode que le dépôt `faxprodcontact-rgb/AVA` (application Capacitor, signature,
+   envoi automatique) ; Bundle ID `com.fuzearena.herobattle`, Team ID `UKTZN6C893` ; il faudra sans doute la clé d'API
+   App Store Connect dans les secrets GitHub de ce dépôt. Connexion Google / Apple native dans l'appli (`signInWithIdToken`).
+2. **Sauvegarde en ligne** (étape serveur) : envoi de la partie à la liaison du compte, fenêtre « quelle partie garder ? »,
+   fonctions du serveur qui jugent les actions (`docs/connexion-comptes.md` §4 et §8).
+3. Petits restes : rayon d'Ophira qui dépasse vers l'ennemi du bord droit ; 7 petites coupes dans des attaques de base
+   (Gribou, Kael, Oni brute, Ophira, Rook, Tessa, Ysolde : traînées fines) ; Eldra un peu forte, Nyrra / Jessa / Jarek un
+   peu faibles ; un joueur simulé malchanceux encore lent ; l'accélération des étoiles pour un payeur peu nette.

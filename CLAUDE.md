@@ -9,6 +9,8 @@ Google Play. Le propriétaire n'est pas développeur : lui répondre en françai
 
 ## Où en est le projet
 
+**Reprise après la longue conversation du 27-28/11 : lire `docs/reprise.md`** (état, serveur, connexion, rappels, suite).
+
 Le journal détaillé de chaque version (décisions, leçons, outils de contrôle) est dans `docs/journal.md` : y chercher
 une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
 
