@@ -8,8 +8,8 @@
 // - Éteint (aujourd'hui) : chaque fonction répond { ok: false, reason: 'not-configured' } et l'interface montre
 //   la petite fenêtre « Bientôt disponible ». Le code de Supabase (auth-supabase.ts) n'est alors jamais téléchargé :
 //   il est chargé à la demande (import dynamique), donc le jeu ne grossit pas.
-// - Le joueur invité garde sa partie sur le téléphone ; lier un compte plus tard GARDE cette partie (elle sera
-//   envoyée au serveur, qui deviendra le juge, à l'étape du serveur).
+// - Le joueur invité garde sa partie sur le téléphone ; lier un compte plus tard GARDE cette partie : elle est alors
+//   envoyée à Supabase et suivie en ligne (cloud-save.ts). Le serveur ne juge pas encore les actions (étape du serveur).
 import { linkAuth, unlinkAuth } from './state/actions';
 import type { AuthProvider } from './state/types';
 
@@ -34,9 +34,10 @@ export const AUTH_READY = Boolean(SUPABASE_URL && SUPABASE_KEY);
 const NOT_CONFIGURED: AuthResult = { ok: false, reason: 'not-configured' };
 
 /** Le code de Supabase, chargé seulement quand la connexion est branchée. */
-async function backend() {
-  const mod = await import('./auth-supabase');
-  return mod.createSupabaseAuth(SUPABASE_URL!, SUPABASE_KEY!);
+let loaded: Promise<ReturnType<typeof import('./auth-supabase').createSupabaseAuth>> | undefined;
+function backend() {
+  loaded ??= import('./auth-supabase').then((mod) => mod.createSupabaseAuth(SUPABASE_URL!, SUPABASE_KEY!));
+  return loaded;
 }
 
 /**
@@ -77,6 +78,12 @@ export async function finishSignIn(): Promise<AuthResult | null> {
 export async function signOut(): Promise<void> {
   if (AUTH_READY) await (await backend()).signOut();
   unlinkAuth();
+}
+
+/** La partie en ligne du compte (table « saves » de Supabase) ; null tant que la connexion n'est pas branchée. */
+export async function cloudBackend(): Promise<import('./cloud-save').CloudBackend | null> {
+  if (!AUTH_READY) return null;
+  return (await backend()).cloud;
 }
 
 /** L'utilisateur connecté (null : invité, ou connexion pas branchée). */

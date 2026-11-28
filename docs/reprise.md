@@ -2,7 +2,7 @@
 
 À lire en premier dans une nouvelle conversation (avec `CLAUDE.md`). Détail de chaque version : `docs/journal.md`.
 
-## Version en ligne : v0.76.0
+## Version en ligne : v0.77.0 (sauvegarde en ligne ; TestFlight et APK Android faits le 28/11)
 
 - Site de test : https://faxprodcontact-rgb.github.io/Fuze-Arena-Hero-Battle/ (branche `claude/nifty-cori-j7efrw`).
 - Copie claude.ai : https://claude.ai/artifact/EigGhykFPgfeb7L1UoYfDX (version 108 = v0.76.0).
@@ -61,8 +61,9 @@
 1. **TestFlight** (demandé) : même méthode que le dépôt `faxprodcontact-rgb/AVA` (application Capacitor, signature,
    envoi automatique) ; Bundle ID `com.fuzearena.herobattle`, Team ID `UKTZN6C893` ; il faudra sans doute la clé d'API
    App Store Connect dans les secrets GitHub de ce dépôt. Connexion Google / Apple native dans l'appli (`signInWithIdToken`).
-2. **Sauvegarde en ligne** (étape serveur) : envoi de la partie à la liaison du compte, fenêtre « quelle partie garder ? »,
-   fonctions du serveur qui jugent les actions (`docs/connexion-comptes.md` §4 et §8).
+2. **Sauvegarde en ligne** : FAITE en v0.77.0 (28/11, `src/game/cloud-save.ts`, `docs/connexion-comptes.md` §4) pour
+   les comptes liés, sur le site. Reste : la connexion Google / Apple DANS les applications iPhone et Android (elle y
+   est éteinte, donc on y joue en invité, partie sur le téléphone), puis les fonctions du serveur qui jugent les actions.
 3. Petits restes : rayon d'Ophira qui dépasse vers l'ennemi du bord droit ; 7 petites coupes dans des attaques de base
    (Gribou, Kael, Oni brute, Ophira, Rook, Tessa, Ysolde : traînées fines) ; Eldra un peu forte, Nyrra / Jessa / Jarek un
    peu faibles ; un joueur simulé malchanceux encore lent ; l'accélération des étoiles pour un payeur peu nette.

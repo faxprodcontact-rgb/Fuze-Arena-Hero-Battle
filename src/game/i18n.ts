@@ -140,6 +140,10 @@ const FR = {
   'auth.or': 'ou', 'auth.guest.play': 'Jouer en invité', 'auth.guest': 'Invité', 'auth.guestWarn': 'Partie gardée seulement sur ce téléphone',
   'auth.soon': 'Bientôt disponible', 'auth.error': 'Connexion impossible',
   'auth.signOut': 'Déconnecter', 'auth.signOutConfirm': 'Te déconnecter ? Ta partie reste sur ce téléphone.',
+  // sauvegarde en ligne (cloud-save.ts) : l'état dans les réglages, la fenêtre « quelle partie garder ? »
+  'cloud.ok': 'Partie sauvegardée en ligne', 'cloud.wait': 'Sauvegarde en ligne en attente…',
+  'cloud.title': 'Quelle partie garder ?', 'cloud.local': 'Ce téléphone', 'cloud.account': 'Le compte',
+  'cloud.keep': 'Garder', 'cloud.warn': 'L’autre partie sera effacée.',
   'settings.name': 'Nom', 'settings.lang': 'Langue', 'settings.speed': 'Vitesse des combats',
 
 
@@ -306,6 +310,9 @@ const EN: Record<Key, string> = {
   'auth.or': 'or', 'auth.guest.play': 'Play as guest', 'auth.guest': 'Guest', 'auth.guestWarn': 'Progress saved on this phone only',
   'auth.soon': 'Coming soon', 'auth.error': 'Sign-in failed',
   'auth.signOut': 'Sign out', 'auth.signOutConfirm': 'Sign out? Your progress stays on this phone.',
+  'cloud.ok': 'Progress saved online', 'cloud.wait': 'Online save pending…',
+  'cloud.title': 'Which progress to keep?', 'cloud.local': 'This phone', 'cloud.account': 'The account',
+  'cloud.keep': 'Keep', 'cloud.warn': 'The other one will be erased.',
   'settings.name': 'Name', 'settings.lang': 'Language', 'settings.speed': 'Battle speed',
 
 

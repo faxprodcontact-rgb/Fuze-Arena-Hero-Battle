@@ -95,6 +95,13 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
   `ui/chrome.tsx` (`ChromeDefs` posé une fois, jamais caché ; `BarArt` toujours **dernier enfant** de sa barre).
   **Toutes les fenêtres s'ouvrent au milieu de l'écran.** Combat plein écran, interface qui flotte dessus (pause, pilules,
   AUTO/vitesse ronds, cartes des héros) : `hud-art.tsx` + `battle-scene.ts`. Tirage : `sections/summon-reveal.tsx` (le héros sort du portail, plus de cartes).
+- **Sauvegarde en ligne** (v0.77.0, 28/11) : la partie d'un compte lié est gardée dans Supabase (table `saves`) et suit
+  le joueur d'un téléphone à l'autre ; l'invité reste sur le téléphone. Tout est dans `src/game/cloud-save.ts` (règles en
+  tête du fichier), fenêtre « Quelle partie garder ? » dans `ui/sign-in.tsx`. Le téléphone écrit encore lui-même sa
+  ligne (pas de fonctions du serveur) : `docs/connexion-comptes.md` §4.
+- **Application Android** (28/11) : GitHub → Actions → « Application Android (.apk) » (`apk.yml` sur `main`, même principe
+  que TestFlight) ; fichier public : `https://github.com/faxprodcontact-rgb/Fuze-Arena-Hero-Battle/releases/download/android/Fuze-Arena.apk`.
+  Clé de signature d'essai dans les secrets `ANDROID_KEYSTORE_B64` / `ANDROID_KEYSTORE_PASSWORD` (copie sur le Mac du propriétaire).
 - **Connexion Google / Apple** (26/11) : étape « Bienvenue » avant le nom (`NameScreen`), ligne du compte dans les
   Réglages, invité par défaut (champ `auth` de la sauvegarde) ; tout passe par `src/game/auth.ts` (éteint tant que
   `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` manquent : fenêtre « Bientôt disponible »). Comptes à créer, branchement,

@@ -10,6 +10,7 @@
 //   3. finish() : échange le code contre une session (POST /token?grant_type=pkce), lit l'utilisateur.
 // Application native : idToken() (POST /token?grant_type=id_token), le jeton vient du module natif.
 import type { AuthFail, AuthProvider, AuthResult, AuthUser } from './auth';
+import type { CloudBackend, CloudRow, CloudWrite } from './cloud-save';
 
 const SESSION_KEY = 'fuze-auth-session';
 const PENDING_KEY = 'fuze-auth-pending';
@@ -100,20 +101,71 @@ export function createSupabaseAuth(url: string, key: string) {
   }
 
   /** Une session encore bonne (rafraîchie si elle a expiré), ou null. */
+  let refreshing: Promise<Session | null> | undefined;
   async function session(): Promise<Session | null> {
     const s = readJson<Session>(SESSION_KEY);
     if (!s) return null;
     if (s.expires_at - 60_000 > Date.now()) return s;
-    try {
-      const data = await post('/token?grant_type=refresh_token', { refresh_token: s.refresh_token });
-      return keep(data, s.provider).ok ? readJson<Session>(SESSION_KEY) : null;
-    } catch {
-      writeJson(SESSION_KEY, null);
-      return null;
-    }
+    // un seul rafraîchissement à la fois (la connexion et la sauvegarde en ligne peuvent le demander ensemble)
+    refreshing ??= (async () => {
+      try {
+        const data = await post('/token?grant_type=refresh_token', { refresh_token: s.refresh_token });
+        return keep(data, s.provider).ok ? readJson<Session>(SESSION_KEY) : null;
+      } catch (e) {
+        // refus du serveur : la session est finie ; simple coupure de réseau : on la garde pour réessayer
+        if (!(e instanceof TypeError)) writeJson(SESSION_KEY, null);
+        return null;
+      } finally {
+        refreshing = undefined;
+      }
+    })();
+    return refreshing;
   }
 
+  // ---- La partie en ligne (table « saves », une ligne par joueur ; cloud-save.ts décide quand lire et écrire) ----
+  const saves = url.replace(/\/+$/, '') + '/rest/v1/saves';
+
+  async function rest(method: string, query: string, body?: unknown, prefer?: string): Promise<unknown[]> {
+    const s = await session();
+    if (!s) throw new Error('no-session');
+    const text = body === undefined ? undefined : JSON.stringify(body);
+    const res = await fetch(`${saves}?${query}`, {
+      method,
+      headers: { ...headers(s.access_token), ...(prefer ? { Prefer: prefer } : {}) },
+      ...(text === undefined ? {} : { body: text }),
+      // la page peut se fermer juste après (retour à l'accueil du téléphone) : la requête doit finir quand même
+      // (permis par le navigateur seulement pour les petits envois)
+      keepalive: text !== undefined && text.length < 60_000,
+    });
+    if (!res.ok) throw new Error(`saves ${res.status}`);
+    return res.status === 204 ? [] : ((await res.json().catch(() => [])) as unknown[]);
+  }
+
+  const cloud: CloudBackend = {
+    async load(playerId) {
+      const q = new URLSearchParams({ player_id: `eq.${playerId}`, select: 'data,updated_at,campaign_cleared,power' });
+      return ((await rest('GET', q.toString()))[0] as CloudRow | undefined) ?? null;
+    },
+    async write(playerId, row: CloudWrite, expect) {
+      if (expect) {
+        // la ligne n'est remplacée que si personne d'autre ne l'a changée depuis notre dernière lecture
+        const q = new URLSearchParams({ player_id: `eq.${playerId}`, updated_at: `eq.${expect}`, select: 'updated_at' });
+        const rows = (await rest('PATCH', q.toString(), row, 'return=representation')) as { updated_at: string }[];
+        return rows[0]?.updated_at ?? null;
+      }
+      const q = new URLSearchParams({ on_conflict: 'player_id', select: 'updated_at' });
+      const rows = (await rest('POST', q.toString(), { player_id: playerId, ...row }, 'resolution=merge-duplicates,return=representation')) as { updated_at: string }[];
+      if (!rows[0]) throw new Error('saves: no row');
+      return rows[0].updated_at;
+    },
+    async remove(playerId) {
+      await rest('DELETE', new URLSearchParams({ player_id: `eq.${playerId}` }).toString());
+    },
+  };
+
   return {
+    cloud,
+
     async start(provider: AuthProvider, mode: Pending['mode']): Promise<AuthResult> {
       try {
         const { verifier, challenge } = await pkce();

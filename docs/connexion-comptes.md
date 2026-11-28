@@ -200,8 +200,14 @@ et en gardant l'import dynamique (le code ne doit pas être téléchargé quand 
 
 ## 4. Invité → compte lié : que devient la partie ?
 
-Aujourd'hui (hors ligne) : lier un compte **garde la partie du téléphone** telle quelle, et note le compte dans la
-sauvegarde. Rien n'est perdu.
+**Depuis la v0.77.0 (28/11/2026) : sauvegarde en ligne** (`src/game/cloud-save.ts`). Lier un compte garde la partie du
+téléphone ET l'envoie dans la table `saves` de Supabase ; elle suit ensuite le joueur (un envoi au plus toutes les 10 s,
+et quand le jeu passe à l'arrière-plan). Les points 1 à 3 ci-dessous sont faits, avec une différence : **le serveur ne
+juge pas encore**, le téléphone écrit lui-même sa ligne (règles de
+`supabase/migrations/20261128190000_sauvegarde_en_ligne.sql`), donc un joueur peut encore tricher sur sa propre partie.
+Un envoi ne remplace la ligne que si personne d'autre ne l'a changée (`updated_at`) : si le joueur a joué sur un autre
+téléphone, c'est la partie du compte qui revient. « Supprimer mon compte » efface la ligne (pas encore le compte de
+Supabase Auth ni le jeton Apple : point 5). L'invité, lui, reste sur le téléphone (point 4 pas fait).
 
 Avec le serveur (étape 3), **le serveur devient le juge** :
 
