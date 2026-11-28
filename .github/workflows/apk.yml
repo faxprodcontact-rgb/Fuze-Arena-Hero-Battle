@@ -11,7 +11,8 @@
 # ANDROID_KEYSTORE_PASSWORD ; le propriétaire en garde une copie sur son Mac. Pour le Play Store, il faudra une vraie
 # clé et un format .aab.
 #
-# La connexion Google / Apple est ÉTEINTE dans l'application pour l'instant (comme sur iPhone, voir testflight.yml).
+# Connexion Google / Apple : allumée depuis la v0.78.0, comme sur iPhone (voir testflight.yml) ; l'adresse de retour
+# « com.fuzearena.herobattle://login-callback » est déclarée plus bas.
 name: Application Android (.apk)
 
 on:
@@ -56,7 +57,10 @@ jobs:
           java-version: 21
 
       - name: Construction du jeu
-        # sans VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY : la connexion Google / Apple reste éteinte (voir en haut)
+        env:
+          # valeurs PUBLIQUES du projet Supabase du jeu (les mêmes que site-test.yml) : elles allument la connexion
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://fervxczzgbbyawaqzrxj.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'sb_publishable_Tw5VsJpYBNSALG0MRCnAjQ_f3Rdc3RY' }}
         run: |
           npm ci
           npm run build
@@ -113,6 +117,10 @@ jobs:
           sed -i -E "s#(<style name=\"AppTheme\.NoActionBar(Launch)?\"[^>]*>)#\1$BARRES#" "$RES/values/styles.xml"
           cat "$RES/values/styles.xml"
           test "$(grep -c fond_jeu "$RES/values/styles.xml")" -ge 2
+          # l'adresse de retour de la connexion Google / Apple (voir en haut)
+          RETOUR='<intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="'"$BUNDLE"'" android:host="login-callback" /></intent-filter>'
+          sed -i "0,/<\/activity>/s##$RETOUR</activity>#" android/app/src/main/AndroidManifest.xml
+          grep -c 'login-callback' android/app/src/main/AndroidManifest.xml
           # toujours debout (portrait)
           sed -i '0,/<activity/s//<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
           grep -n 'screenOrientation' android/app/src/main/AndroidManifest.xml
