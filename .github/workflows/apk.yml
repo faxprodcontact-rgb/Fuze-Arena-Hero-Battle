@@ -71,7 +71,8 @@ jobs:
             "appName": "$NOM",
             "webDir": "dist",
             "backgroundColor": "#150f36",
-            "android": { "backgroundColor": "#150f36" }
+            "android": { "backgroundColor": "#150f36" },
+            "plugins": { "SystemBars": { "style": "DARK" } }
           }
           JSON
           npx cap add android
@@ -106,6 +107,12 @@ jobs:
           node icones.mjs
           sed -i -E 's/#[0-9A-Fa-f]{6,8}/#150F36/' "$RES/values/ic_launcher_background.xml"
           cat "$RES/values/ic_launcher_background.xml"
+          # le haut et le bas de l'écran (heure, barre de gestes) : fond sombre du jeu et signes clairs, pas de bandes blanches
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="fond_jeu">#150F36</color>\n</resources>\n' > "$RES/values/fond_jeu.xml"
+          BARRES='<item name="android:windowBackground">@color/fond_jeu</item><item name="android:statusBarColor">@color/fond_jeu</item><item name="android:navigationBarColor">@color/fond_jeu</item><item name="android:windowLightStatusBar">false</item><item name="android:windowLightNavigationBar">false</item>'
+          sed -i -E "s#(<style name=\"AppTheme\.NoActionBar(Launch)?\"[^>]*>)#\1$BARRES#" "$RES/values/styles.xml"
+          cat "$RES/values/styles.xml"
+          test "$(grep -c fond_jeu "$RES/values/styles.xml")" -ge 2
           # toujours debout (portrait)
           sed -i '0,/<activity/s//<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
           grep -n 'screenOrientation' android/app/src/main/AndroidManifest.xml
