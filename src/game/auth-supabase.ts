@@ -8,7 +8,12 @@
 //   1. start()  : garde un « vérificateur » secret, part vers <url>/auth/v1/authorize?provider=google|apple&…
 //   2. Google / Apple → Supabase → retour sur le jeu avec ?code=… (adresse autorisée dans Supabase, Redirect URLs)
 //   3. finish() : échange le code contre une session (POST /token?grant_type=pkce), lit l'utilisateur.
-// Application native : idToken() (POST /token?grant_type=id_token), le jeton vient du module natif.
+// Application iPhone / Android (Capacitor, 28/11/2026) : même flux, mais la page de Google / Apple s'ouvre dans le
+//   navigateur du téléphone (module Browser : Google refuse les fenêtres web internes), et le retour se fait par
+//   l'adresse de l'application `com.fuzearena.herobattle://login-callback` (module App, « appUrlOpen ») : pas de
+//   rechargement, start() rend directement le résultat. Cette adresse doit être dans « Redirect URLs » de Supabase,
+//   et déclarée dans l'application (fait par testflight.yml et apk.yml).
+// idToken() (POST /token?grant_type=id_token) reste prêt pour des modules natifs Google / Apple, si on en veut un jour.
 import type { AuthFail, AuthProvider, AuthResult, AuthUser } from './auth';
 import type { CloudBackend, CloudRow, CloudWrite } from './cloud-save';
 
@@ -60,6 +65,15 @@ async function pkce(): Promise<{ verifier: string; challenge: string }> {
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
   return { verifier, challenge: b64url(new Uint8Array(hash)) };
+}
+
+/** L'adresse de retour dans l'application iPhone / Android (déclarée dans l'application et dans Supabase). */
+export const NATIVE_BACK = 'com.fuzearena.herobattle://login-callback';
+
+/** Vrai dans l'application iPhone / Android (Capacitor pose `window.Capacitor` avant le jeu), faux sur le site. */
+export function isNativeApp(): boolean {
+  const cap = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return cap?.isNativePlatform?.() === true;
 }
 
 /** L'adresse du jeu, sans ?… ni #… (doit être dans la liste « Redirect URLs » de Supabase). */
@@ -163,10 +177,55 @@ export function createSupabaseAuth(url: string, key: string) {
     },
   };
 
+  /**
+   * Dans l'application : Google / Apple s'ouvre dans le navigateur du téléphone, le retour arrive par l'adresse de
+   * l'application. Rend le résultat quand le joueur est revenu (ou « cancelled » s'il a refermé la page).
+   */
+  async function startNative(provider: AuthProvider): Promise<AuthResult> {
+    try {
+      const [{ Browser }, { App }] = await Promise.all([import('@capacitor/browser'), import('@capacitor/app')]);
+      const { verifier, challenge } = await pkce();
+      const q = new URLSearchParams({ provider, redirect_to: NATIVE_BACK, code_challenge: challenge, code_challenge_method: 's256' });
+      return await new Promise<AuthResult>((resolve) => {
+        let back = false;
+        let done = false;
+        const subs: { remove: () => Promise<void> }[] = [];
+        const end = (r: AuthResult) => {
+          if (done) return;
+          done = true;
+          for (const s of subs) void s.remove();
+          resolve(r);
+        };
+        void (async () => {
+          subs.push(await App.addListener('appUrlOpen', ({ url }) => {
+            if (!url.startsWith(NATIVE_BACK) || back) return;
+            back = true;
+            // (Android referme la page tout seul ; sur iPhone il faut le demander)
+            void Browser.close().catch(() => undefined);
+            const params = new URL(url).searchParams;
+            const code = params.get('code');
+            const error = params.get('error');
+            if (!code) return end(fail(error === 'access_denied' ? 'cancelled' : 'error', params.get('error_description') ?? error ?? 'no code'));
+            post('/token?grant_type=pkce', { auth_code: code, code_verifier: verifier })
+              .then((data) => end(keep(data, provider)), (e) => end(fail('error', String(e))));
+          }));
+          // la page refermée sans être allé au bout (on laisse au retour le temps d'arriver : sur Android il suit de peu)
+          subs.push(await Browser.addListener('browserFinished', () => {
+            setTimeout(() => { if (!back) end(fail('cancelled')); }, 1500);
+          }));
+          await Browser.open({ url: `${api}/authorize?${q}` });
+        })().catch((e) => end(fail('error', String(e))));
+      });
+    } catch (e) {
+      return fail('error', String(e));
+    }
+  }
+
   return {
     cloud,
 
     async start(provider: AuthProvider, mode: Pending['mode']): Promise<AuthResult> {
+      if (isNativeApp()) return startNative(provider);
       try {
         const { verifier, challenge } = await pkce();
         writeJson(PENDING_KEY, { provider, verifier, mode } satisfies Pending);

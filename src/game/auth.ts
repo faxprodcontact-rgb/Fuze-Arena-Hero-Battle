@@ -46,13 +46,18 @@ function backend() {
  */
 export async function signIn(provider: AuthProvider): Promise<AuthResult> {
   if (!AUTH_READY) return NOT_CONFIGURED;
-  return (await backend()).start(provider, 'signin');
+  const r = await (await backend()).start(provider, 'signin');
+  // (dans l'application iPhone / Android, la connexion finit ici, sans rechargement ; sur le site : finishSignIn)
+  if (r.ok) linkAuth(r.user);
+  return r;
 }
 
 /** Lier un compte à la partie invitée (réglages). La partie du téléphone est gardée. */
 export async function linkAccount(provider: AuthProvider): Promise<AuthResult> {
   if (!AUTH_READY) return NOT_CONFIGURED;
-  return (await backend()).start(provider, 'link');
+  const r = await (await backend()).start(provider, 'link');
+  if (r.ok) linkAuth(r.user);
+  return r;
 }
 
 /**

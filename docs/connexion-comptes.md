@@ -178,7 +178,13 @@ ou tu peux les lui donner (elles ne sont pas secrètes). Ne lui donne jamais le 
    `auth: { provider, id, email?, at }` dans la sauvegarde → l'écran du nom s'affiche directement (premier lancement).
 4. `signOut()` : `POST /auth/v1/logout` puis `unlinkAuth()` (la partie reste sur le téléphone, redevient invitée).
 
-**Application native (Capacitor, plus tard)** : on n'ouvre pas le navigateur. Le module natif donne un *id token*,
+**Applications iPhone et Android (Capacitor) — fait en v0.78.0 (28/11/2026)** : le même flux PKCE que le site, mais la page
+de Google / Apple s'ouvre dans le navigateur du téléphone (`@capacitor/browser`) et le retour arrive par l'adresse de
+l'application `com.fuzearena.herobattle://login-callback` (`@capacitor/app`, « appUrlOpen ») : `startNative()` de
+`auth-supabase.ts`. Cette adresse est déclarée dans les applications (par `testflight.yml` et `apk.yml`) et autorisée
+dans Supabase (Redirect URLs). Aucun client Google iOS / Android n'est nécessaire (c'est le client Web qui sert).
+
+**Variante possible plus tard (modules natifs)** : on n'ouvre pas le navigateur. Le module natif donne un *id token*,
 que `signInWithIdToken(provider, idToken, nonce)` échange contre une session (`POST /auth/v1/token?grant_type=id_token`).
 
 - Modules conseillés : **`@capgo/capacitor-social-login`** (Google et Apple, iOS et Android, entretenu), ou
