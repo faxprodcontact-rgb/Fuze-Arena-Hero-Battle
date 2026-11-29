@@ -3,7 +3,13 @@
 // retours à l'accueil, la page dépasse sa mémoire et Safari la recharge. On le perd donc exprès, juste après la fin.
 import type Phaser from 'phaser';
 
+/** Les jeux déjà arrêtés (29/11 : un combat est arrêté deux fois, à sa fin puis quand l'écran se ferme ; réveiller un
+ * jeu déjà détruit fait planter Phaser). */
+const killed = new WeakSet<object>();
+
 export function killGame(game: Phaser.Game): void {
+  if (killed.has(game)) return;
+  killed.add(game);
   const gl = (game.renderer as { gl?: WebGLRenderingContext } | null)?.gl;
   const canvas = game.canvas as HTMLCanvasElement | undefined;
   // (29/11, le propriétaire : « après un combat, l'accueil est vide ») Phaser ne finit son arrêt qu'à sa prochaine image :

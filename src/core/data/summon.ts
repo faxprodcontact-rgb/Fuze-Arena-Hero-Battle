@@ -16,6 +16,12 @@ export const LEGENDARY_PITY = 40;
  * portail NORMAL sort parmi eux (à parts égales). Le portail spécial garde ses héros mis en avant.
  */
 export const WISHLIST_SIZE = 4;
+/**
+ * Le favori de la liste de vœux (29/11/2026, décision du propriétaire, pour que la chance pèse moins que l'argent) :
+ * la liste ne compte que COMPLÈTE (WISHLIST_SIZE noms ; avant, un seul nom donnait 100 % de ce héros), et parmi ses
+ * Légendaires, le favori sort au plus tard au FAVORITE_GUARANTEE-ième (les autres fois, les 4 à parts égales).
+ */
+export const FAVORITE_GUARANTEE = 3;
 
 /**
  * Invocation simple : seulement des Communs et des Rares, pour nourrir les fusions.

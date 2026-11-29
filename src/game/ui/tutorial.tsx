@@ -6,6 +6,7 @@
 // Les étapes : le premier tirage (un héros au hasard, on commence sans héros), le premier combat, le coffre de butin,
 // monter le héros d'un niveau, le cadeau de bienvenue (10 invocations), l'invocation ×10, la section.
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { cloudStatus, onCloudStatus } from '../cloud-save';
 import { t } from '../i18n';
 import { primeTutorialLoot, setTutorial, tutorialGift } from '../state/actions';
 import { useGame } from '../state/store';
@@ -50,6 +51,9 @@ const GIFT_STEP = 13;
 const LOOT_STEP = 7;
 /** Sans l'endroit à toucher pendant ce temps (hors combat et tirage), on reprend à l'étape `lost`. */
 const LOST_MS = 4000;
+/** Juste après le lancement du jeu (relancé au milieu du tutoriel) : on reprend plus vite (29/11 : 4 s d'écran bloqué). */
+const LOST_FIRST_MS = 1200;
+let firstRun = true;
 
 /** Le dernier élément visible (la fenêtre du dessus est la dernière de la page). */
 function target(sel: string): HTMLElement | null {
@@ -57,7 +61,7 @@ function target(sel: string): HTMLElement | null {
     const r = el.getBoundingClientRect();
     // (un bouton encore caché par son animation d'arrivée, comme OK à la fin du tirage, n'est pas encore montré)
     if (r.width <= 0 || r.height <= 0 || getComputedStyle(el).visibility === 'hidden') return false;
-    // entièrement dans l'écran (sinon la main montrerait un endroit qu'on ne voit pas)
+    // au moins en partie dans l'écran (un élément tout entier hors de l'écran ne compte pas)
     return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
   });
   return all[all.length - 1] ?? null;
@@ -71,7 +75,10 @@ const same = (a: Box | null, b: Box | null) =>
 export function TutorialHand() {
   const s = useGame();
   const step = s.tutorial ?? -1;
-  const active = s.named && step >= 0 && step < TUTORIAL_STEPS.length;
+  // (29/11) pendant « Quelle partie garder ? » (sauvegarde en ligne), le tutoriel s'efface : la fenêtre restait dessous
+  const [cloud, setCloud] = useState(cloudStatus());
+  useEffect(() => onCloudStatus(() => setCloud(cloudStatus())), []);
+  const active = s.named && step >= 0 && step < TUTORIAL_STEPS.length && cloud !== 'ask';
   // l'endroit montré, seulement une fois immobile (fin des animations d'arrivée) : la main ne saute pas
   const [box, setBox] = useState<Box | null>(null);
   const advanced = useRef(-1);
@@ -91,6 +98,8 @@ export function TutorialHand() {
   useEffect(() => {
     if (!active) return;
     const { sel, lost } = TUTORIAL_STEPS[step]!;
+    const lostAfter = firstRun ? LOST_FIRST_MS : LOST_MS;
+    firstRun = false;
     setBox(null);
     advanced.current = -1;
     let seen: Box | null = null;
@@ -106,7 +115,7 @@ export function TutorialHand() {
         setBox(null);
         // pendant un combat ou un tirage, on attend ; sinon, l'endroit a disparu : on reprend plus haut
         if (document.querySelector('.battle, .sr-screen')) missing = now;
-        else if (now - missing > LOST_MS && advanced.current !== step) {
+        else if (now - missing > lostAfter && advanced.current !== step) {
           missing = now;
           if (lost !== step) {
             advanced.current = step;

@@ -88,7 +88,7 @@
 
 /* la quantité : un gros chiffre ; un équipement : sa couleur en pilule */
 .mx-qty { font: 400 20px/1 var(--font-title); color: #fff; text-shadow: 0 2px 0 var(--mx-ink), 0 0 8px #0008; white-space: nowrap; }
-.mx-rar { padding: 2px 10px 3px; border-radius: var(--r-pill); font-size: 15px; color: #2a1600; text-shadow: 0 1px 0 #ffffff80;
+.mx-rar { padding: 2px 10px 3px; border-radius: var(--r-pill); font-size: 16px; color: #2a1600; text-shadow: 0 1px 0 #ffffff80;
   background: linear-gradient(180deg, color-mix(in srgb, var(--rar) 55%, #fff), var(--rar)); box-shadow: inset 0 1px 0 #fff9, -1px 2px 0 #0007; }
 
 /* le prix : la dalle d'or de « Pierre de l'arène », la monnaie de la boutique dedans */
@@ -150,7 +150,7 @@
 /* l'enseigne et la bourse */
 .mx-head { position: relative; z-index: 2; height: var(--mx-head-h); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .mx-sign { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 14px 0 4px; min-width: 0; border-radius: 10px;
-  font: 400 19px/1 var(--font-title); color: #fff; letter-spacing: 0.3px; text-shadow: 0 2px 0 var(--mx-ink); white-space: nowrap; }
+  font: 400 20px/1 var(--font-title); color: #fff; letter-spacing: 0.3px; text-shadow: 0 2px 0 var(--mx-ink); white-space: nowrap; }
 .mx-sign .icon { margin: -4px 0; filter: drop-shadow(-1px 2px 1px #0009); }
 /* guilde : un ruban de velours pourpre bordé d'or */
 .mx-guild .mx-sign { background: radial-gradient(70% 90% at 80% 10%, #ffffff26, #0000 70%), linear-gradient(180deg, #b52a48 0%, #8e1c36 55%, #64122a 100%);
@@ -176,7 +176,7 @@
 /* la plaque du plus cher (Trésor / Élite), accrochée au pied de son socle */
 .mx-compact .mx-tag { top: calc(var(--mx-stage-h) - 15px); bottom: auto; padding: 2px 8px 3px; font-size: 12px; }
 .mx-compact .mx-tag .icon { display: none; }
-.mx-compact .mx-qty { font-size: 17px; margin-top: 1px; }
+.mx-compact .mx-qty { font-size: 18px; margin-top: 1px; }
 .mx-compact .mx-top .mx-qty { margin-top: 8px; }
 .mx-compact .mx-top { gap: 2px; }
 .mx-compact .mx-rar { font-size: 12px; padding: 2px 8px 3px; }
@@ -201,17 +201,17 @@
   .mx-feat { min-height: 126px; }
   .mx-feat-text { padding: 8px 10px 8px 0; gap: 3px; }
   .mx-feat-text strong { font-size: 18px; }
-  .mx-purse { height: 28px; } .mx-purse b { font-size: 19px; }
+  .mx-purse { height: 28px; } .mx-purse b { font-size: 20px; }
   .mx-stage { height: 68px; }
   .mx-card .mx-art { width: 50px; height: 50px; margin-left: -25px; bottom: 19px; }
   .mx-card .mx-qty { font-size: 16px; }
   .mx-card { gap: 3px; padding-bottom: 6px; }
   .mx-compact { --mx-head-h: 32px; --mx-stage-h: 64px; gap: 4px; }
   .mx-compact .mx-card { padding: 0; }
-  .mx-compact .mx-sign { height: 28px; font-size: 17px; }
+  .mx-compact .mx-sign { height: 28px; font-size: 18px; }
   .mx-compact .mx-card .mx-art { width: 44px; height: 44px; margin-left: -22px; bottom: 14px; }
   .mx-compact .mx-top .mx-art { width: 50px; height: 50px; margin-left: -25px; }
-  .mx-compact .mx-qty { font-size: 15px; }
+  .mx-compact .mx-qty { font-size: 16px; }
   .bq-ex { gap: 8px; }
 }
 

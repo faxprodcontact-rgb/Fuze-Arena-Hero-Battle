@@ -8,8 +8,8 @@ import { Backdrop } from './backdrop';
 import { BarArt, ChromeDefs, LevelShield, Medallion } from './chrome';
 import { ensureDay, finishBattle, type BattleRequest } from '../state/actions';
 import { getState, useGame } from '../state/store';
-import { dots } from './dots';
-import { Icon, RedDot, Sign } from './kit';
+import { tabDots } from './dots';
+import { Btn, Icon, RedDot, Sign } from './kit';
 import { avatarOf, teamPower } from '../state/selectors';
 import { close, go, open, startBattle, useNav, type Modal, type Tab } from './nav';
 import { AdventureScreen } from './screens/adventure';
@@ -24,6 +24,8 @@ import { DungeonPage } from './screens/dungeon';
 import { FriendsPage } from './screens/friends';
 import { LegendPickModal, LoginModal } from './screens/login';
 import { TutorialHand } from './tutorial';
+import { APK_URL, mustUpdate, nativePlatform } from '../min-version';
+import { APP_VERSION } from '../version';
 import { MailPage } from './screens/mail';
 import { HeroDetail } from './screens/hero-detail';
 import { HeroesScreen, JokerModal } from './screens/heroes';
@@ -83,7 +85,7 @@ function TabBar({ tab }: { tab: Tab }) {
         <button class={`tabbar-btn${x === tab ? ' on' : ''}`} onClick={() => go(x)}>
           <Icon name={x} size={28} />
           <span>{t(`nav.${x}`)}</span>
-          {x !== tab && dots[x](s) && <RedDot />}
+          {x !== tab && tabDots[x](s) && <RedDot />}
         </button>
       ))}
       <BarArt kind="tabs" cols={TABS.length} />
@@ -145,10 +147,28 @@ function BattleOverlay({ request }: { request: BattleRequest }) {
   return <div class="battle"><div class="battle-host" ref={host} /></div>;
 }
 
+/** L'application est trop vieille (min-version.ts) : on la fait mettre à jour avant de jouer. */
+function UpdateWall() {
+  const android = nativePlatform() === 'android';
+  const download = () => void import('@capacitor/browser').then(({ Browser }) => Browser.open({ url: APK_URL }));
+  return (
+    <div class="name-screen update-wall">
+      <div class="name-card">
+        <h1>{t('update.title')}</h1>
+        <p class="center">{t(android ? 'update.android' : 'update.ios')}</p>
+        {android && <Btn kind="green" wide onClick={download}>{t('update.download')}</Btn>}
+      </div>
+    </div>
+  );
+}
+
 export function App() {
   useGame();
   const nav = useNav();
   const [, setClock] = useState(0);
+  const [tooOld, setTooOld] = useState(false);
+  // (29/11) applis iPhone / Android : trop vieilles par rapport au minimum publié sur le site → mise à jour d'abord
+  useEffect(() => void mustUpdate(APP_VERSION).then(setTooOld), []);
   useEffect(() => {
     ensureDay();
     const day = setInterval(ensureDay, 30_000);
@@ -180,6 +200,7 @@ export function App() {
       {nav.toast && <div class="toast" onClick={close}>{TOAST_SIGNS[nav.toast] ?? nav.toast}</div>}
       {!getState().named && <NameScreen />}
       <TutorialHand />
+      {tooOld && <UpdateWall />}
     </div>
   );
 }

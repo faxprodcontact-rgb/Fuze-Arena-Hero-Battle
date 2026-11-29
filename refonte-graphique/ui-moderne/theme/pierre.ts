@@ -10,10 +10,12 @@
 // à la main sont dans src/game/ui/theme-pierre-or.css.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import postcss, { type AtRule, type Container, type Rule } from 'postcss';
 import { stoneText } from '../../../src/game/ui/theme';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
+// (29/11) fileURLToPath : un dossier avec des espaces (« Fuze Arena Hero Battle » sur le Mac) cassait `.pathname`
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const UI = path.join(ROOT, 'src/game/ui');
 const OUT = path.join(UI, 'theme-pierre.css');
 const files = ['style.css', 'anim.css', ...fs.readdirSync(path.join(UI, 'sections')).filter((f) => f.endsWith('.css')).sort().map((f) => `sections/${f}`)];

@@ -33,7 +33,7 @@ import { createRng, pick, type Rng } from '../../core/rng';
 import { MAIL_KEEP_DAYS, MAILS, type MailDef } from '../../core/data/mail';
 import { BOSS_ELEMENT, BOSSES, GUILD_BOSSES } from '../../core/data/monsters';
 import { buildWaves, campaignWaves, chapterElement, chapterOf, slotsAt } from '../../core/stages';
-import { summonBasic, summonFeatured, summonOne, wishedLegends } from '../../core/summon';
+import { favoriteOf, summonBasic, summonFeatured, summonOne, wishedLegends } from '../../core/summon';
 import type { SummonKind } from '../../core/data/summon';
 import type { Element, Hero } from '../../core/types';
 import { fresh, getState, now, replaceState, update } from './store';
@@ -645,7 +645,9 @@ export function summon(kind: SummonKind, count: 1 | 10, free = false): Hero[] | 
     const rng = nextRng(s);
     const out: Hero[] = [];
     for (let i = 0; i < count; i++) {
-      const def = kind === 'basic' ? summonBasic(rng) : kind === 'featured' ? summonFeatured(s.summon, rng) : summonOne(s.summon, rng, s.wishlist);
+      const def = kind === 'basic' ? summonBasic(rng)
+        : kind === 'featured' ? summonFeatured(s.summon, rng)
+        : summonOne(s.summon, rng, s.wishlist, s.wishFavorite);
       out.push(addHero(s, def.id));
     }
     // le portail spécial compte comme le normal (même compteur de Légendaire garanti, mêmes quêtes)
@@ -672,6 +674,21 @@ export function toggleWish(defId: string): boolean {
     }
     if (list.length >= WISHLIST_SIZE || !wishCandidates(s).includes(defId)) return false;
     s.wishlist = [...list, defId];
+    return true;
+  });
+}
+
+/** Le favori de la liste de vœux (sort au plus tard au 3e Légendaire) : celui choisi, sinon le premier de la liste. */
+export function wishFavorite(s: PlayerState = getState()): string | undefined {
+  const list = (s.wishlist ?? []).filter((id) => wishCandidates(s).includes(id));
+  return favoriteOf(list, s.wishFavorite);
+}
+
+/** Choisir le favori parmi la liste de vœux. Renvoie faux si le héros n'est pas dans la liste. */
+export function setWishFavorite(defId: string): boolean {
+  return update((s) => {
+    if (!(s.wishlist ?? []).includes(defId) || !wishCandidates(s).includes(defId)) return false;
+    s.wishFavorite = defId;
     return true;
   });
 }

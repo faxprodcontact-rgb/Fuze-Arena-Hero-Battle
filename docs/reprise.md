@@ -2,7 +2,11 @@
 
 À lire en premier dans une nouvelle conversation (avec `CLAUDE.md`). Détail de chaque version : `docs/journal.md`.
 
-## Version en ligne : v0.80.0
+## Version en ligne : v0.80.3
+
+- **v0.80.3** (29/11) : revue complète et corrections (sauvegarde en ligne, connexion, version minimum, favori de la liste
+  de vœux, copie de secours, écrans). Rapport et décisions du propriétaire : https://claude.ai/artifact/7yfjBYX7RUkG2NZtVE7Eze ;
+  détail : `docs/journal.md`, ligne v0.80.3. Plus d'envoi TestFlight ni Android avant l'acceptation de la première version.
 
 - **v0.80.0** (29/11) : liste de vœux (portail normal), aide discrète en cas de blocage (jamais affichée), combats à la
   vitesse d'avant mais coups plus forts (vie ×0,62) et déplacements cohérents, campagne recalée (fin vers le jour 171),

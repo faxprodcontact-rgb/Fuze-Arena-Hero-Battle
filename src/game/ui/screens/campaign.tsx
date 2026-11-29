@@ -78,7 +78,8 @@ export function CampaignScreen({ running }: { running: boolean }) {
   const loot = idlePreview(s);
   const h = Math.floor(loot.hours);
   const m = Math.floor((loot.hours - h) * 60);
-  const leftDots = [!loginCalendar(s).claimed, dots.quests(s), dots.pass(s), !s.shop.bought.starter];
+  // (29/11) plus de point rouge pour pousser l'offre de départ (payante) : seulement ce qui se récupère
+  const leftDots = [!loginCalendar(s).claimed, dots.quests(s), dots.pass(s), false];
   const rightDots = [mailWaiting(s) > 0, s.friends.inbox.length > 0];
 
   return (

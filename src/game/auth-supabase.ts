@@ -33,6 +33,15 @@ interface Pending {
   verifier: string;
   /** signin : premier lancement ; link : depuis les réglages (la partie du téléphone est gardée). */
   mode: 'signin' | 'link';
+  /** Connexion partie de l'application (le retour arrive par NATIVE_BACK, pas par l'adresse du site). */
+  native?: boolean;
+}
+
+/** Une réponse d'erreur de Supabase, avec son code (400/401 : refus définitif ; 5xx, 429 : passager). */
+class HttpError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
 }
 
 function readJson<T>(key: string): T | null {
@@ -92,7 +101,7 @@ export function createSupabaseAuth(url: string, key: string) {
   async function post(path: string, body: unknown, token?: string): Promise<Record<string, unknown>> {
     const res = await fetch(api + path, { method: 'POST', headers: headers(token), body: JSON.stringify(body) });
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!res.ok) throw new Error(String(data.error_description ?? data.msg ?? data.message ?? res.status));
+    if (!res.ok) throw new HttpError(String(data.error_description ?? data.msg ?? data.message ?? res.status), res.status);
     return data;
   }
 
@@ -114,7 +123,10 @@ export function createSupabaseAuth(url: string, key: string) {
     return { ok: true, user: toUser(user, provider) };
   }
 
-  /** Une session encore bonne (rafraîchie si elle a expiré), ou null. */
+  /**
+   * Une session encore bonne (rafraîchie si elle a expiré), ou null (plus de session : il faut se reconnecter).
+   * Une panne passagère (réseau coupé, serveur en panne, trop de demandes) fait échouer l'appel sans oublier la session.
+   */
   let refreshing: Promise<Session | null> | undefined;
   async function session(): Promise<Session | null> {
     const s = readJson<Session>(SESSION_KEY);
@@ -126,9 +138,13 @@ export function createSupabaseAuth(url: string, key: string) {
         const data = await post('/token?grant_type=refresh_token', { refresh_token: s.refresh_token });
         return keep(data, s.provider).ok ? readJson<Session>(SESSION_KEY) : null;
       } catch (e) {
-        // refus du serveur : la session est finie ; simple coupure de réseau : on la garde pour réessayer
-        if (!(e instanceof TypeError)) writeJson(SESSION_KEY, null);
-        return null;
+        // (29/11) seul un refus du serveur (jeton refusé : 400 / 401) finit la session ; avant, une panne de quelques
+        // secondes (5xx) l'effaçait aussi et la sauvegarde en ligne s'arrêtait pour toujours
+        if (e instanceof HttpError && (e.status === 400 || e.status === 401)) {
+          writeJson(SESSION_KEY, null);
+          return null;
+        }
+        throw e;
       } finally {
         refreshing = undefined;
       }
@@ -181,10 +197,13 @@ export function createSupabaseAuth(url: string, key: string) {
    * Dans l'application : Google / Apple s'ouvre dans le navigateur du téléphone, le retour arrive par l'adresse de
    * l'application. Rend le résultat quand le joueur est revenu (ou « cancelled » s'il a refermé la page).
    */
-  async function startNative(provider: AuthProvider): Promise<AuthResult> {
+  async function startNative(provider: AuthProvider, mode: Pending['mode']): Promise<AuthResult> {
     try {
       const [{ Browser }, { App }] = await Promise.all([import('@capacitor/browser'), import('@capacitor/app')]);
       const { verifier, challenge } = await pkce();
+      // (29/11) gardé sur le téléphone : si Android ferme le jeu pendant la page Google / Apple, le jeu relancé par
+      // l'adresse de retour termine la connexion avec (finish) ; avant, il n'était qu'en mémoire et la connexion était perdue
+      writeJson(PENDING_KEY, { provider, verifier, mode, native: true } satisfies Pending);
       const q = new URLSearchParams({ provider, redirect_to: NATIVE_BACK, code_challenge: challenge, code_challenge_method: 's256' });
       return await new Promise<AuthResult>((resolve) => {
         let back = false;
@@ -193,6 +212,7 @@ export function createSupabaseAuth(url: string, key: string) {
         const end = (r: AuthResult) => {
           if (done) return;
           done = true;
+          writeJson(PENDING_KEY, null);
           for (const s of subs) void s.remove();
           resolve(r);
         };
@@ -221,11 +241,33 @@ export function createSupabaseAuth(url: string, key: string) {
     }
   }
 
+  /**
+   * Dans l'application, au lancement : le jeu a été fermé pendant la page Google / Apple (Android le fait quand il manque
+   * de mémoire) et relancé par l'adresse de retour. On termine la connexion avec le code secret gardé (null sinon).
+   */
+  async function finishNative(): Promise<AuthResult | null> {
+    const pending = readJson<Pending>(PENDING_KEY);
+    if (!pending?.native) return null;
+    try {
+      const { App } = await import('@capacitor/app');
+      const launch = await App.getLaunchUrl();
+      if (!launch?.url?.startsWith(NATIVE_BACK)) return null;
+      writeJson(PENDING_KEY, null);
+      const params = new URL(launch.url).searchParams;
+      const code = params.get('code');
+      const error = params.get('error');
+      if (!code) return fail(error === 'access_denied' ? 'cancelled' : 'error', params.get('error_description') ?? error ?? 'no code');
+      return keep(await post('/token?grant_type=pkce', { auth_code: code, code_verifier: pending.verifier }), pending.provider);
+    } catch (e) {
+      return fail('error', String(e));
+    }
+  }
+
   return {
     cloud,
 
     async start(provider: AuthProvider, mode: Pending['mode']): Promise<AuthResult> {
-      if (isNativeApp()) return startNative(provider);
+      if (isNativeApp()) return startNative(provider, mode);
       try {
         const { verifier, challenge } = await pkce();
         writeJson(PENDING_KEY, { provider, verifier, mode } satisfies Pending);
@@ -243,6 +285,7 @@ export function createSupabaseAuth(url: string, key: string) {
     },
 
     async finish(): Promise<AuthResult | null> {
+      if (isNativeApp()) return finishNative();
       const params = new URLSearchParams(location.search);
       const pending = readJson<Pending>(PENDING_KEY);
       const code = params.get('code');
@@ -268,7 +311,7 @@ export function createSupabaseAuth(url: string, key: string) {
     },
 
     async user(): Promise<AuthUser | null> {
-      const s = await session();
+      const s = await session().catch(() => null);
       if (!s) return null;
       const res = await fetch(api + '/user', { headers: headers(s.access_token) });
       if (!res.ok) return null;

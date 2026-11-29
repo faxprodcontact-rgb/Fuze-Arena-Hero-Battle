@@ -11,7 +11,7 @@
   box-shadow: inset 0 0 0 1px #ffffff1f, inset 0 2px 0 #ffffff1f, inset 0 -2px 0 #ffc94d66, 0 8px 18px #05021a66; }
 .col-league > .icon { flex: none; filter: drop-shadow(0 4px 4px #0008); }
 .col-league-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.col-league-main strong { font: 400 21px/1 var(--font-title); text-shadow: 0 2px 0 #0a062099; }
+.col-league-main strong { font: 400 22px/1 var(--font-title); text-shadow: 0 2px 0 #0a062099; }
 .col-league-sub { font: 600 13px/1 var(--font); color: var(--c-on-dark-muted); white-space: nowrap; }
 .col-league-sub b { font: 400 16px/1 var(--font-title); color: var(--c-reward-hi); }
 .col-ends { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px 0 5px; border-radius: 999px;
@@ -23,7 +23,7 @@
 
 /* ---------- les onglets (le rail de pierre de l'arène, à trois places) ---------- */
 .col-tabs { grid-template-columns: 1fr 1fr 1fr; }
-.col-tabs button, .col-tabs button.bt { font-size: 15px; gap: 4px; }
+.col-tabs button, .col-tabs button.bt { font-size: 16px; gap: 4px; }
 
 /* ---------- le contenu de l'onglet : une carte de pierre sombre, seule partie qui défile ---------- */
 .col-body { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px; border-radius: 20px;
@@ -33,7 +33,7 @@
   background: #ffffff0f; color: #fff; text-shadow: none; }
 .col-rank { width: 30px; flex: none; text-align: center; font: 400 16px/1 var(--font-title); color: var(--c-on-dark-muted); }
 .col-name { flex: 1; min-width: 0; font: 600 14px/1 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.col-pts { flex: none; font: 400 15px/1 var(--font-title); color: #fff; }
+.col-pts { flex: none; font: 400 16px/1 var(--font-title); color: #fff; }
 /* les zones : les 3 premiers montent (vert), les 3 derniers descendent (corail) — une bande à gauche et une flèche */
 .col-row.zone-up { background: linear-gradient(90deg, #2fc45740, #2fc45712 60%); box-shadow: inset 3px 0 0 var(--c-action); }
 .col-row.zone-down { background: linear-gradient(90deg, #ff546840, #ff546812 60%); box-shadow: inset 3px 0 0 var(--c-danger); }
@@ -81,13 +81,13 @@
 .col-team-pow { position: absolute; left: 50%; bottom: 2px; translate: -50% 0; display: inline-flex; align-items: center; gap: 2px; font: 400 12px/1 var(--font-title); color: var(--c-reward-hi); white-space: nowrap; text-shadow: 0 1px 0 #0008; }
 .col-go { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
 .col-go .av-tries { align-self: center; }
-.col-more { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
-.col-more .cur { font-size: 15px; }
+.col-more { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; }
+.col-more .cur { font-size: 16px; }
 
 /* ---------- les fenêtres : adversaire, résultat, fin de semaine, équipe ---------- */
 .col-vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; padding: 4px 0; }
 .col-side { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; color: var(--c-text); text-shadow: none; }
-.col-side > strong { max-width: 100%; font: 400 17px/1.1 var(--font-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.col-side > strong { max-width: 100%; font: 400 18px/1.1 var(--font-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .col-side > small { font: 600 12px var(--font); color: var(--c-muted); }
 .col-side .av-power b { color: var(--c-reward-lo); }
 .col-faces { display: flex; flex-direction: column; gap: 6px; }

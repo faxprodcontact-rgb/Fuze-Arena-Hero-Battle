@@ -192,7 +192,7 @@ export const TICK_MS = 100;
 /** Valeurs par défaut quand un combattant n'en précise pas. */
 export const CRIT_CHANCE = 0.05;
 export const CRIT_MULT = 1.5;
-/** Avantage d'élément : +30 % de dégâts (pas de malus dans l'autre sens). */
+/** Avantage d'élément : +20 % de dégâts (pas de malus dans l'autre sens). */
 // (29/11 : 1.3 → 1.2 ; une région de l'élément « contraire » arrêtait des semaines une équipe plus puissante que demandé)
 export const ADVANTAGE_MULT = 1.2;
 /** Un statut dure un nombre de secondes ; les dégâts et soins dans le temps tombent chaque seconde. */

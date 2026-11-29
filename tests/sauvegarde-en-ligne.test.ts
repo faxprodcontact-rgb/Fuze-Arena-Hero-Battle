@@ -2,7 +2,7 @@
 // Le serveur est remplacé par un faux (une ligne en mémoire, avec sa date, comme la table « saves »).
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  cloudStatus, decide, eraseCloudSave, isNewGame, push, reconcile, resetCloudSaveForTests, startCloudSave,
+  cloudStatus, decide, eraseCloudSave, isNewGame, progressOf, push, reconcile, resetCloudSaveForTests, startCloudSave,
   type CloudBackend, type CloudChoice, type CloudRow,
 } from '../src/game/cloud-save';
 import { linkAuth, unlinkAuth } from '../src/game/state/actions';
@@ -59,7 +59,11 @@ describe('sauvegarde en ligne', () => {
     const cloud: CloudRow = { data: started('Ana', 99), updated_at: 't2', campaign_cleared: 3, power: 0 };
     expect(decide(local, null, null)).toBe('push');
     expect(decide(local, cloud, { id: 'u-1', at: 't2' })).toBe('push');
-    expect(decide(local, cloud, { id: 'u-1', at: 't1' })).toBe('pull');
+    // le compte a avancé ailleurs : reprise si rien n'a été joué ici depuis, sinon question (29/11)
+    expect(decide(local, cloud, { id: 'u-1', at: 't1', progress: progressOf(local) })).toBe('pull');
+    expect(decide(local, cloud, { id: 'u-1', at: 't1', progress: progressOf({ ...local, campaign: { ...local.campaign, cleared: 1 } }) })).toBe('ask');
+    // vieux repère (avant le 29/11), sans progrès connu : on demande par prudence
+    expect(decide(local, cloud, { id: 'u-1', at: 't1' })).toBe('ask');
     expect(decide(local, cloud, null)).toBe('ask');
     expect(decide(local, cloud, { id: 'autre', at: 't2' })).toBe('ask');
     expect(decide({ ...fresh(), auth: { ...USER, at: 1 } }, cloud, null)).toBe('pull');
