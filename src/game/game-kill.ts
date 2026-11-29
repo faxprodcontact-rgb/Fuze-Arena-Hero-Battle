@@ -5,7 +5,13 @@ import type Phaser from 'phaser';
 
 export function killGame(game: Phaser.Game): void {
   const gl = (game.renderer as { gl?: WebGLRenderingContext } | null)?.gl;
+  const canvas = game.canvas as HTMLCanvasElement | undefined;
+  // (29/11, le propriétaire : « après un combat, l'accueil est vide ») Phaser ne finit son arrêt qu'à sa prochaine image :
+  // un jeu endormi (le combat de l'accueil quand on ouvre la préparation) ne s'arrêtait jamais, sa toile vide restait
+  // en place et cachait le nouveau combat de l'accueil. On le réveille pour qu'il s'arrête, et on retire sa toile tout de suite.
+  game.loop?.wake?.();
   game.destroy(true);
+  canvas?.remove();
   if (gl) setTimeout(() => gl.getExtension('WEBGL_lose_context')?.loseContext(), 300);
 }
 
