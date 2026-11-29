@@ -19,6 +19,7 @@ import { battleLook, heroArt, isBigBoss, monsterArtId, type Look } from './look'
 import { HERO_X } from './scenes';
 import { themeColor } from './theme';
 import { artUrl } from './art-url';
+import { absorb, canAbsorb, type Pending } from './merge-hits';
 
 export const W = 720;
 /** La police des combats (la même que les titres des menus) : une seule graisse, ne jamais demander « bold ». */
@@ -368,7 +369,9 @@ export abstract class FightScene extends Phaser.Scene {
    */
   protected together = true;
   /** Par combattant : quand il a fini son coup en cours, et ses coups qui attendent. */
-  private lanes = new Map<string, { free: number; wait: { e: BattleEvent; speed: number }[] }>();
+  private lanes = new Map<string, { free: number; wait: Pending[] }>();
+  /** Les coups qui montrent deux attaques en une (merge-hits.ts) : leur chiffre s'affiche en grand. */
+  private mergedHits = new WeakSet<Hit>();
   /** Par combattant : un coup qui le vise est en route jusqu'à ce moment (sa barre attend le coup, sans suivre les règles). */
   private hitBy = new Map<string, number>();
   /** Par combattant : un coup lancé sur lui le touche à ce moment (il ne part pas frapper avant). */
@@ -441,14 +444,12 @@ export abstract class FightScene extends Phaser.Scene {
       }
       return;
     }
-    // les barres de vie rattrapent les règles (brûlures, etc.), sauf celles qu'un coup en route va toucher
-    for (const [id, v] of this.views) if (now >= (this.hitBy.get(id) ?? 0)) v.hp = v.unit.hp;
-    // l'affichage prend du retard (un coup attend la fin du précédent, ou que sa cible revienne à sa place) : les règles
-    // l'attendent tout de suite (29/11, le propriétaire : « les personnages tapent 3 fois d'affilée » quand on les laissait
-    // prendre jusqu'à 3 coups de retard, joués ensuite à la suite)
-    if ([...this.lanes.values()].some((l) => l.wait.length >= 1)) return;
+    // les barres de vie rattrapent les règles (brûlures, etc.), sauf celles qu'un coup en route ou en file va toucher
+    const coming = this.waitingTargets();
+    for (const [id, v] of this.views) if (now >= (this.hitBy.get(id) ?? 0) && !coming.has(id)) v.hp = v.unit.hp;
+    if (this.lagging()) return;
     this.stepAcc = Math.min(this.stepAcc + delta * speed, 1000);
-    while (this.stepAcc >= TICK_MS && !this.battle.over) {
+    while (this.stepAcc >= TICK_MS && !this.battle.over && !this.lagging()) {
       this.stepAcc -= TICK_MS;
       const events = this.battle.step();
       const cut = events.findIndex((e) => FightScene.HOLD.has(e.type));
@@ -473,11 +474,40 @@ export abstract class FightScene extends Phaser.Scene {
     else this.kill(v);
   }
 
-  /** Un coup (attaque ou spéciale) : joué tout de suite si son auteur est libre, sinon après ses coups en attente. */
+  /**
+   * L'affichage a pris du retard : les règles l'attendent. Combats courts et coups forts (29/11, décision du propriétaire,
+   * merge-hits.ts) : une attaque de base seule en attente n'arrête pas les règles, la suivante du même combattant la
+   * rejoindra (un geste, la somme des dégâts). Les règles attendent dès qu'une file a 2 coups, une spéciale, ou une
+   * attaque qui en montre déjà 2 (29/11, le propriétaire : « les personnages tapent 3 fois d'affilée » quand on les
+   * laissait prendre jusqu'à 3 coups de retard, joués ensuite à la suite).
+   */
+  private lagging(): boolean {
+    for (const l of this.lanes.values()) if (l.wait.length > 1 || (l.wait.length === 1 && !canAbsorb(l.wait[0]!))) return true;
+    return false;
+  }
+
+  /** Les combattants visés par un coup encore en file (leur barre attend ce coup). */
+  private waitingTargets(): Set<string> {
+    const out = new Set<string>();
+    for (const l of this.lanes.values()) {
+      for (const q of l.wait) {
+        const e = q.e as Extract<BattleEvent, { type: 'attack' | 'skill' }>;
+        for (const h of e.type === 'attack' ? [e.hit] : e.hits) out.add(h.target);
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Un coup (attaque ou spéciale) : joué tout de suite si son auteur est libre, sinon après ses coups en attente ; une
+   * attaque de base rejoint celle qui attend déjà, si elle le peut (même cible : un seul geste, la somme des dégâts).
+   */
   private strike(e: Extract<BattleEvent, { type: 'attack' | 'skill' }>, speed: number) {
     const lane = this.lanes.get(e.source) ?? { free: 0, wait: [] };
     this.lanes.set(e.source, lane);
-    lane.wait.push({ e, speed });
+    const last = lane.wait[lane.wait.length - 1];
+    if (last && absorb(last, e)) this.mergedHits.add((last.e as Extract<BattleEvent, { type: 'attack' }>).hit);
+    else lane.wait.push({ e, speed });
     this.playLanes(this.time.now);
   }
 
@@ -684,6 +714,8 @@ export abstract class FightScene extends Phaser.Scene {
   private showHit(hit: Hit, big: boolean) {
     const v = this.views.get(hit.target);
     if (!v) return;
+    // deux attaques montrées en une : le chiffre en grand
+    if (this.mergedHits.has(hit)) big = true;
     if (!hit.dot) this.playSfx(hit.kind === 'damage' ? (hit.crit ? 'crit' : 'hit') : hit.kind === 'miss' ? 'miss'
       : hit.kind === 'shield' ? 'shield' : hit.kind === 'heal' || hit.kind === 'revive' ? 'heal' : null, hit.kind === 'damage' && !big ? 0.8 : 1);
     if (hit.kind === 'damage') {
