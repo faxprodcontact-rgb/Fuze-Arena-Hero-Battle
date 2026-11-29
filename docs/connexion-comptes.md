@@ -264,6 +264,28 @@ Essai en local : copier `.env.example` en `.env.local`, remplir les deux valeurs
 - **Google Play → Data safety** et **App Store → App Privacy** : déclarer l'identifiant de compte, l'adresse e-mail
   (liée à l'identité, pour le compte, pas pour la pub).
 
+### 6.1 Suppression complète du compte (préparée le 29/11, PAS ENCORE INSTALLÉE)
+
+Apple refuse une appli dont « Supprimer mon compte » n'efface que la partie : il faut effacer le compte lui-même, et
+révoquer le jeton « Sign in with Apple ». Tout est prêt dans le dépôt :
+
+- **Serveur** : `supabase/functions/delete-account/index.ts` (fonction Supabase) : vérifie la session de l'appelant
+  (on ne peut effacer que SON compte), révoque le jeton Apple chez Apple, efface `saves`, `players`, puis le compte
+  de connexion (`auth.users`).
+- **Jeu** : à la connexion par Apple, le jeton Apple est gardé sur le téléphone (`fuze-apple-refresh`) ; Réglages →
+  Supprimer mon compte appelle `eraseAccountOnline()` (`cloud-save.ts`) → `deleteAccount()` (`auth-supabase.ts`).
+  Tant que la fonction n'est pas installée (réponse 404), le jeu efface seulement la partie en ligne, comme avant ;
+  sans réseau, rien n'est effacé et un message le dit. Tests : `tests/suppression-compte.test.ts`.
+
+**Pour l'allumer (avec l'accord du propriétaire, Claude peut le faire par l'API avec le jeton déjà rangé) :**
+1. Installer la fonction `delete-account` dans le projet `fervxczzgbbyawaqzrxj` (API « functions/deploy », ou
+   `supabase functions deploy delete-account`). Vérification du jeton par Supabase : laisser **activée**.
+2. Ajouter deux secrets de fonction : `APPLE_CLIENT_ID` = `com.fuzearena.herobattle.web` (le Services ID : toutes les
+   connexions Apple passent aujourd'hui par la page web, même dans l'appli) et `APPLE_CLIENT_SECRET` = le même
+   « Secret Key (for OAuth) » que celui donné à Supabase pour Apple (§2.4 ; il expire tous les 6 mois).
+   Sans eux, le compte est quand même effacé, seule la révocation Apple est sautée.
+3. Essai : un compte de test lié, Réglages → Supprimer mon compte → la ligne disparaît d'Authentication → Users.
+
 ## 7. Politique de confidentialité (`src/game/legal.ts`) : à compléter au branchement
 
 Elle parle déjà du compte « lié à ton compte Apple ou Google si tu le choisis » et de Supabase. Ajouter :

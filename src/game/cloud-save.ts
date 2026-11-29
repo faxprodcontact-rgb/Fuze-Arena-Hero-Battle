@@ -17,7 +17,7 @@
 //   à l'arrière-plan). Un envoi ne remplace la ligne que si personne d'autre ne l'a changée (`updated_at`) : si le
 //   joueur a joué ailleurs entre-temps, même règle qu'au lancement (reprise, ou question s'il a aussi joué ici).
 // - Le serveur ne juge pas encore les actions (étape du serveur) : la partie est envoyée telle quelle.
-import { AUTH_READY, cloudBackend } from './auth';
+import { AUTH_READY, cloudBackend, deleteServerAccount } from './auth';
 import { fromNewerVersion } from './state/migrate';
 import { teamPower } from './state/selectors';
 import { getState, replaceState, restore, subscribe } from './state/store';
@@ -464,6 +464,29 @@ export async function flushCloudSave(): Promise<void> {
  * Rend false si elle n'a pas pu l'être (hors ligne) : la suppression est alors refusée, rien n'est effacé (29/11 :
  * avant, le téléphone était remis à zéro et la partie en ligne revenait à la connexion suivante).
  */
+/**
+ * « Supprimer mon compte » (29/11, exigé par Apple) : d'abord la suppression complète sur le serveur (fonction
+ * `delete-account` : partie, profil, compte de connexion, jeton Apple révoqué). Tant que cette fonction n'est pas
+ * installée sur le serveur, on efface au moins la partie en ligne (comme avant). Faux : pas de réseau, rien n'est effacé.
+ */
+export async function eraseAccountOnline(): Promise<boolean> {
+  const id = getState().auth?.id;
+  if (!backend || !id) return true;
+  waiting = true;
+  let r: 'deleted' | 'unavailable' | 'error';
+  try {
+    r = await deleteServerAccount();
+  } finally {
+    waiting = false;
+  }
+  if (r === 'error') return false;
+  if (r === 'unavailable') return eraseCloudSave();
+  erased.add(id);
+  setMark(null);
+  lastSent = '';
+  return true;
+}
+
 export async function eraseCloudSave(): Promise<boolean> {
   const id = getState().auth?.id;
   if (!backend || !id) return true;

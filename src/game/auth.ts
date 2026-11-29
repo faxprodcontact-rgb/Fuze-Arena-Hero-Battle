@@ -28,6 +28,15 @@ export type AuthResult = { ok: true; user: AuthUser } | { ok: false; reason: Aut
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
+/**
+ * Supprimer le compte sur le serveur (29/11, exigé par Apple) : la partie, le profil et le compte de connexion, et le
+ * jeton Apple révoqué. « unavailable » : pas de connexion branchée, invité, ou fonction pas encore installée.
+ */
+export async function deleteServerAccount(): Promise<'deleted' | 'unavailable' | 'error'> {
+  if (!AUTH_READY) return 'unavailable';
+  return (await backend()).deleteAccount();
+}
+
 /** Vrai quand la connexion est branchée (les deux variables de Supabase sont données). */
 export const AUTH_READY = Boolean(SUPABASE_URL && SUPABASE_KEY);
 

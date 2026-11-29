@@ -19,6 +19,11 @@ import type { CloudBackend, CloudRow, CloudWrite } from './cloud-save';
 
 const SESSION_KEY = 'fuze-auth-session';
 const PENDING_KEY = 'fuze-auth-pending';
+/**
+ * Le jeton Apple (« provider refresh token ») reçu à la connexion par Apple : gardé sur le téléphone pour que la
+ * suppression du compte puisse le révoquer chez Apple (exigé par Apple, 29/11 ; supabase/functions/delete-account).
+ */
+const APPLE_TOKEN_KEY = 'fuze-apple-refresh';
 
 interface Session {
   access_token: string;
@@ -114,6 +119,10 @@ export function createSupabaseAuth(url: string, key: string) {
   function keep(data: Record<string, unknown>, provider: AuthProvider): AuthResult {
     const user = data.user as Record<string, unknown> | undefined;
     if (!data.access_token || !user?.id) return fail('error', 'no session');
+    // seulement à la connexion par Apple (un rafraîchissement de session ne le renvoie pas)
+    if (provider === 'apple' && typeof data.provider_refresh_token === 'string' && data.provider_refresh_token) {
+      writeJson(APPLE_TOKEN_KEY, data.provider_refresh_token);
+    }
     writeJson(SESSION_KEY, {
       access_token: String(data.access_token),
       refresh_token: String(data.refresh_token ?? ''),
@@ -322,6 +331,30 @@ export function createSupabaseAuth(url: string, key: string) {
       const s = readJson<Session>(SESSION_KEY);
       writeJson(SESSION_KEY, null);
       if (s) await post('/logout', {}, s.access_token).catch(() => undefined);
+    },
+
+    /**
+     * Supprime le compte sur le serveur (fonction `delete-account` de Supabase : partie, profil, compte de connexion,
+     * jeton Apple révoqué). « unavailable » : la fonction n'est pas encore installée sur le serveur (le jeu efface alors
+     * seulement la partie en ligne, comme avant) ; « error » : hors ligne ou refus (rien n'est effacé).
+     */
+    async deleteAccount(): Promise<'deleted' | 'unavailable' | 'error'> {
+      try {
+        const s = await session();
+        if (!s) return 'error';
+        const res = await fetch(url.replace(/\/+$/, '') + '/functions/v1/delete-account', {
+          method: 'POST',
+          headers: headers(s.access_token),
+          body: JSON.stringify({ apple_refresh_token: readJson<string>(APPLE_TOKEN_KEY) ?? undefined }),
+        });
+        if (res.status === 404) return 'unavailable';
+        if (!res.ok) return 'error';
+        writeJson(SESSION_KEY, null);
+        writeJson(APPLE_TOKEN_KEY, null);
+        return 'deleted';
+      } catch {
+        return 'error';
+      }
     },
   };
 }

@@ -27,7 +27,7 @@ import '../sections/boutique.css';
 import { artUrl } from '../../art-url';
 import { AccountRow, SignInCard } from '../sign-in';
 import { signOut } from '../../auth';
-import { backupInfo, clearBackup, eraseCloudSave, restoreBackup } from '../../cloud-save';
+import { backupInfo, clearBackup, eraseAccountOnline, restoreBackup } from '../../cloud-save';
 
 export function QuestsModal() {
   const s = useGame();
@@ -190,7 +190,7 @@ export function SettingsModal() {
         <LinkRow label={t('settings.delete')} danger onClick={() => open({
           type: 'confirm', text: t('settings.deleteConfirm'),
           // (29/11) sans réseau, la partie en ligne ne peut pas être effacée : on refuse au lieu de faire semblant
-          onYes: () => open({ type: 'confirm', text: t('settings.deleteConfirm2'), onYes: () => void eraseCloudSave().then((ok) => {
+          onYes: () => open({ type: 'confirm', text: t('settings.deleteConfirm2'), onYes: () => void eraseAccountOnline().then((ok) => {
             if (!ok) return void toast(t('settings.deleteOffline'));
             clearBackup();
             void signOut();
