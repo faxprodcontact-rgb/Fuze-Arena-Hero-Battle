@@ -230,7 +230,8 @@ export function placeInSlot(uid: number, slot: Slot, team: TeamKind = 'main'): '
     const here = list.find(([, sl]) => sl === slot)?.[0];
     const mine = list.find(([u]) => u === uid)?.[1];
     if (here === uid) return 'placed';
-    if (isJoker(heroByUid(s, uid)?.defId ?? '')) return 'full';
+    const hero = heroByUid(s, uid);
+    if (!hero || isJoker(hero.defId)) return 'full';
     if (mine !== undefined) {
       editTeam(s, team, (l) => l.map(([u, sl]): [number, Slot] => [u, sl === slot ? mine : sl === mine ? slot : sl]));
       return 'placed';
@@ -339,6 +340,7 @@ export function resetHero(uid: number): Gain | null {
 
 export function equipBest(uid: number): void {
   update((s) => {
+    if (!heroByUid(s, uid)) return;
     for (const slot of GEAR_SLOTS) {
       const current = s.items.find((it) => it.heroUid === uid && it.slot === slot);
       const best = s.items
@@ -362,7 +364,7 @@ export function unequipAll(uid: number): void {
 export function equipItem(itemUid: number, heroUid: number): void {
   update((s) => {
     const item = s.items.find((it) => it.uid === itemUid);
-    if (!item) return;
+    if (!item || !heroByUid(s, heroUid)) return;
     for (const it of s.items) if (it.heroUid === heroUid && it.slot === item.slot) delete it.heroUid;
     item.heroUid = heroUid;
   });
@@ -378,6 +380,7 @@ export function unequipItem(itemUid: number): void {
 /** Renforce un emplacement d'un héros (+1). Renvoie faux s'il manque de l'or ou de la poussière. */
 export function upgradeSlot(heroUid: number, slot: GearSlot): boolean {
   return update((s) => {
+    if (!heroByUid(s, heroUid)) return false;
     const level = slotLevel(s, heroUid, slot);
     if (level >= SLOT_MAX_LEVEL) return false;
     const cost = slotUpgradeCost(level);
@@ -462,7 +465,8 @@ export function fusionPreview(uid: number): { plan: FusionPlan | null; maxed: bo
   const s = getState();
   const hero = heroByUid(s, uid);
   if (!hero || !canGainStar(hero)) return { plan: null, maxed: true };
-  const protect = new Set(s.formation.map(([u]) => u).filter((u) => u !== uid));
+  const protect = busyUids(s);
+  protect.delete(uid);
   return { plan: planFusion(s.heroes, uid, { protect, crystalsOwned: s.wallet.crystals }), maxed: false };
 }
 
@@ -490,12 +494,24 @@ interface FusionSetup {
 
 const RANK = { common: 0, rare: 1, epic: 2, legendary: 3 } as const;
 
+/**
+ * Les héros occupés, qu'une fusion ne peut pas consommer : la section, ceux partis en mission, l'équipe d'une partie
+ * d'Événement en cours (contrôle complet du 29/11 : une fusion laissait des « héros fantômes » à leur place).
+ */
+function busyUids(s: PlayerState): Set<number> {
+  const busy = new Set(s.formation.map(([u]) => u));
+  for (const m of s.daily.missions) if (m.startedAt !== undefined && !m.claimed) m.heroUids.forEach((u) => busy.add(u));
+  for (const [u] of s.event?.run?.team ?? []) busy.add(u);
+  return busy;
+}
+
 function fusionSetup(s: PlayerState, uid: number): FusionSetup | null {
   const hero = heroByUid(s, uid);
   if (!hero || !canGainStar(hero)) return null;
   const d = heroDef(hero.defId);
   const rule = RARITY_RULES[d.rarity];
-  const inTeam = new Set(s.formation.map(([u]) => u).filter((u) => u !== uid));
+  const inTeam = busyUids(s);
+  inTeam.delete(uid);
   const free = s.heroes
     .filter((h) => h.uid !== uid && !inTeam.has(h.uid))
     .sort((a, b) => RANK[heroDef(a.defId).rarity] - RANK[heroDef(b.defId).rarity] || a.level - b.level);
@@ -561,6 +577,9 @@ function doFusion(s: PlayerState, plan: FusionPlan, gain: Gain) {
   }
   s.heroes = applyFusion(s.heroes, plan).roster;
   s.formation = s.formation.filter(([u]) => !plan.consumed.includes(u));
+  // ailleurs (défense, Colisée) : le héros consommé laisse simplement sa place
+  if (s.defenseTeam) s.defenseTeam = s.defenseTeam.filter(([u]) => !plan.consumed.includes(u));
+  if (s.coliseum) s.coliseum.team = s.coliseum.team.filter((u) => !plan.consumed.includes(u));
   s.wallet.crystals -= plan.crystals;
   track(s, 'fuse');
 }
@@ -590,7 +609,7 @@ export function fuseAllSimple(): number {
     let count = 0;
     for (let changed = true; changed; ) {
       changed = false;
-      const inTeam = new Set(s.formation.map(([u]) => u));
+      const inTeam = busyUids(s);
       for (const h of s.heroes) {
         if (RARITY_RULES[heroDef(h.defId).rarity].fusion !== 'triple' || !canGainStar(h)) continue;
         const plan = planFusion(s.heroes, h.uid, { protect: inTeam });
