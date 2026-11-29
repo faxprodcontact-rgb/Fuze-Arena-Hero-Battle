@@ -3,7 +3,7 @@ import {
   ARENA_FREE_TICKETS, DAILY_CHESTS, DAILY_QUESTS,
   GUILD_BOSS_ATTEMPTS, UNLOCKS, WEEKLY_CHESTS, WEEKLY_QUESTS, type Feature,
 } from '../../core/data/modes';
-import { coliseumFightsLeft, dungeonAttemptsLeft, eventOf, eventTriesLeft, fusionPreview, missionEnd, passLevel, questPoints } from '../state/actions';
+import { dungeonAttemptsLeft, eventOf, eventTriesLeft, fusionPreview, missionEnd, passLevel, questPoints } from '../state/actions';
 import { canLevelUp, heroByUid, idlePreview, isUnlocked } from '../state/selectors';
 import { now } from '../state/store';
 import type { PlayerState } from '../state/types';
@@ -27,10 +27,8 @@ export const dots = {
   event: (s: PlayerState) => !!eventOf(s).run || eventTriesLeft(s) > 0,
   arena: (s: PlayerState) => s.daily.arenaFights < ARENA_FREE_TICKETS,
   tower: () => false,
-  // Colisée : des combats à jouer aujourd'hui, ou la récompense de la semaine à prendre
-  defense: (s: PlayerState) => !!s.coliseum && (!!s.coliseum.pending || coliseumFightsLeft(s) > 0),
   adventure: (s: PlayerState) =>
-    (['tower', 'missions', 'dungeons', 'event', 'arena', 'defense'] as const).some(
+    (['tower', 'missions', 'dungeons', 'event', 'arena'] as const).some(
       (f) => isUnlocked(s, f) && (isNew(s, f) || dots[f](s)),
     ),
   guild: (s: PlayerState) =>
@@ -53,11 +51,11 @@ export const dots = {
   },
 };
 
-export const ADVENTURE_ORDER: Exclude<Feature, 'guild'>[] = ['tower', 'missions', 'dungeons', 'event', 'arena', 'defense'];
+export const ADVENTURE_ORDER: Exclude<Feature, 'guild'>[] = ['tower', 'missions', 'dungeons', 'event', 'arena'];
 
 /**
  * Les points rouges des onglets du bas (29/11/2026, retouches Unslop validées par le propriétaire) : seulement ce qui
- * se récupère tout de suite, ou un mode qui vient de s'ouvrir. Les essais du jour (donjons, arène, Colisée, boss de
+ * se récupère tout de suite, ou un mode qui vient de s'ouvrir. Les essais du jour (donjons, arène, boss de
  * guilde) n'allument plus l'onglet : ils l'allumaient presque toujours, et plus rien ne ressortait. Dans l'écran
  * Aventure, chaque mode garde son propre point (`dots`), pour aider à choisir.
  */
@@ -67,8 +65,7 @@ export const tabDots = {
   summon: dots.summon,
   adventure: (s: PlayerState) =>
     ADVENTURE_ORDER.some((f) => isNew(s, f))
-    || s.daily.missions.some((m) => !m.claimed && !!m.startedAt && now() >= missionEnd(m))
-    || !!s.coliseum?.pending,
+    || s.daily.missions.some((m) => !m.claimed && !!m.startedAt && now() >= missionEnd(m)),
   guild: (s: PlayerState) => isNew(s, 'guild'),
 };
 export { UNLOCKS };

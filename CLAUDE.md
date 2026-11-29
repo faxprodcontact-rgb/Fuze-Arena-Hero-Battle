@@ -42,8 +42,9 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
   les bords (colonnes repliables), coffre / Combattre / butin rapide en bas ; écran de préparation (`screens/prep.tsx`)
   avant chaque combat ; réglages par l'avatar (plus aucun outil de test dans le jeu depuis la v0.56.0 : les modes
   s'ouvrent avec la campagne, `UNLOCKS` de `src/core/data/modes.ts`).
-- Décidé : plus de camps ; la fusion demande des héros du **même élément**. Le mode Défense est supprimé, remplacé par le
-  **Colisée** (v0.61.0 : 3 héros, duels 1 contre 1 « le gagnant reste », ligues de 30, insignes ; `src/core/coliseum.ts`, clé `defense` gardée). Le Boss du jour est remplacé par l'**Événement**
+- Décidé : plus de camps ; la fusion demande des héros du **même élément**. Le mode Défense est supprimé ; le **Colisée** qui l'avait remplacé
+  est **retiré le 29/11** (décision du propriétaire : on garde l'Arène ; insignes rendus en jetons d'arène par courrier,
+  `retireColiseum` de `state/migrate.ts` ; parchemin rouge passé dans la boutique de l'Arène). Le Boss du jour est remplacé par l'**Événement**
   (v0.71.0 : 20 niveaux en chemin, équipe inscrite, vie gardée, bonus tous les 2 niveaux, 3 essais par jour ; `src/core/data/event.ts`).
 - Héros : **47 héros** (36 de `HERO_IDS` + 8 monstres de clan devenus héros, `CLAN_HEROES`, dessin par `heroArt()` de `look.ts`,
   + les 3 dragons), tous dessinés et animés en vectoriel (`HERO_IDS` de `src/core/data/heroes.ts` ; les 36 autres

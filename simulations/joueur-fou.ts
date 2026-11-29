@@ -91,7 +91,6 @@ export function problems(): string[] {
   }
   for (const uid of Object.keys(s.slotLevels)) if (!uids.has(Number(uid))) out.push(`renforcement d'un héros disparu ${uid}`);
   for (const m of s.daily.missions) for (const u of m.heroUids) if (!uids.has(u) && !m.claimed) out.push(`mission ${m.id} : héros disparu ${u}`);
-  for (const u of s.coliseum?.team ?? []) if (!uids.has(u)) out.push(`Colisée : héros disparu ${u}`);
   for (const [u] of s.event?.run?.team ?? []) if (!uids.has(u)) out.push(`Événement : héros disparu ${u}`);
   for (const id of s.discovered) if (!HEROES.some((h) => h.id === id)) out.push(`découvert inconnu ${id}`);
   for (const h of s.heroes) if (!s.discovered.includes(h.defId) && !h.defId.startsWith('joker')) out.push(`héros ${h.defId} pas dans « découverts »`);
@@ -138,10 +137,6 @@ export function crazy(seed: number, steps: number): { errors: Map<string, string
     ['événement', 3, () => { if (A.eventTriesLeft(getState()) > 0) play(A.eventPlan()); }],
     ['bonus événement', 1, () => A.eventChooseBonus(pick(['atk', 'def', 'heal', 'revive', 'crit'] as never[])!)],
     ['abandon événement', 1, () => A.eventAbandon()],
-    ['colisée', 2, () => { A.ensureColiseum(); if (A.findColiseumFoe()) A.finishColiseum(); }],
-    ['équipe colisée', 1, () => A.setColiseumTeam([heroUid(), heroUid(), heroUid()])],
-    ['achat colisée', 1, () => A.buyColiseumFight()],
-    ['semaine colisée', 1, () => A.claimColiseumWeek()],
     ['guerre', 1, () => { A.ensureWar(); play(A.warPlan(int(5))); A.claimWar(); }],
     ['ami combat', 1, () => play(A.friendPlan(pick(getState().friends.list)?.id ?? 'x'))],
     ['ami ajout', 1, () => A.addFriend(pick(A.friendSuggestions())?.id ?? 'ZZZ')],
@@ -172,7 +167,7 @@ export function crazy(seed: number, steps: number): { errors: Map<string, string
     ['pub', 1, () => A.watchAd(pick(['gems', 'gold', 'summon', 'fastLoot', 'scrolls'] as never[])!)],
     ['boutique', 2, () => A.buyOffer(pick(['starter', 'growth', 'card', 'noAds', 'pass', 'gems-1', 'gems-2'])!)],
     ['parchemin rouge', 1, () => A.buyRedScroll()],
-    ['échange', 2, () => A.buyExchange(pick(['arena', 'guild', 'coliseum'] as const)!, `x${int(10)}`)],
+    ['échange', 2, () => A.buyExchange(pick(['arena', 'guild'] as const)!, `x${int(10)}`)],
     ['connexion', 2, () => A.claimLogin(pick(A.loginLegendChoices()))],
     ['courrier', 1, () => { A.checkMail(); A.claimMail(); }],
     ['joker', 1, () => { if (A.jokerPending()) A.claimJoker(pick(['fire', 'water', 'earth', 'wind'] as never[])!); }],

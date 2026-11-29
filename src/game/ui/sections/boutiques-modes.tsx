@@ -24,8 +24,8 @@ import { resolveReward } from '../../state/selectors';
 import { getState } from '../../state/store';
 
 // le Colisée prend l'allure de la salle des trophées de l'arène, avec ses insignes
-type Kind = 'guild' | 'arena' | 'coliseum';
-const CURRENCY: Record<Kind, 'guildCoins' | 'arenaTokens' | 'badge'> = { guild: 'guildCoins', arena: 'arenaTokens', coliseum: 'badge' };
+type Kind = 'guild' | 'arena';
+const CURRENCY: Record<Kind, 'guildCoins' | 'arenaTokens'> = { guild: 'guildCoins', arena: 'arenaTokens' };
 
 /** Le contenu d'un objet : sa monnaie (ou son équipement) et sa quantité. */
 function content(x: ShopItem): [string, number] {
@@ -62,7 +62,7 @@ export function ModeShop({ kind, items, league, crest, compact }: { kind: Kind; 
   // la pièce maîtresse : la plus chère ; les autres sur l'étagère, de la moins chère à la plus chère
   const feat = items.reduce((a, b) => (b.cost > a.cost ? b : a), items[0]!);
   const rest = items.filter((x) => x !== feat).sort((a, b) => a.cost - b.cost);
-  const title = t(kind === 'guild' ? 'guild.shop' : kind === 'coliseum' ? 'col.shop' : 'arena.shop');
+  const title = t(kind === 'guild' ? 'guild.shop' : 'arena.shop');
   const buy = (x: ShopItem) => {
     if (burst) return;
     const gain = buyExchange(kind, x.id);
@@ -82,7 +82,7 @@ export function ModeShop({ kind, items, league, crest, compact }: { kind: Kind; 
         <header class="mx-head">
           <span class="mx-sign">
             <Icon name={kind !== 'guild' ? (league ? `league-${league}` : 'arena') : crest ?? 'guild'} size={30} />
-            <strong>{t(kind === 'guild' ? 'nav.guild' : kind === 'coliseum' ? 'adv.defense' : 'adv.arena')}</strong>
+            <strong>{t(kind === 'guild' ? 'nav.guild' : 'adv.arena')}</strong>
           </span>
           <span class="mx-purse"><Icon name={cur} size={30} /><b>{fmt(have)}</b></span>
         </header>

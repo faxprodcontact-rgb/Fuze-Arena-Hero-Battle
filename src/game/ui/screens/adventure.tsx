@@ -24,8 +24,6 @@ import { now, useGame } from '../../state/store';
 import { ADVENTURE_ORDER, dots, isNew } from '../dots';
 import { TeamStrip } from './heroes';
 import { TileScene } from '../backdrop-adventure';
-import { Coliseum, LEAGUE_ICON } from './coliseum';
-import { COLISEUM_LEAGUES } from '../../../core/data/coliseum';
 import { Art, Btn, Cur, Icon, Locked, duration, starText } from '../kit';
 import { btClass } from '../buttons';
 import { ModeShop } from '../sections/boutiques-modes';
@@ -68,10 +66,6 @@ function TileInfo({ f }: { f: Mode }) {
       const l = leagueOf(s.arena.points).id;
       return <span class={`av-chip league-${l}`}><Icon name={`league-${l}`} size={16} />{t(`league.${l}`)}</span>;
     }
-    case 'defense': {
-      const l = s.coliseum?.league ?? 0;
-      return <span class={`av-chip league-${COLISEUM_LEAGUES[l]}`}><Icon name={LEAGUE_ICON(l)} size={16} />{t(`league.${COLISEUM_LEAGUES[l]}`)}</span>;
-    }
     default:
       return <span class="av-chip off">{t('soon')}</span>;
   }
@@ -87,13 +81,12 @@ export function AdventureScreen({ sub }: { sub: Sub }) {
         {sub === 'dungeons' && <Dungeons />}
         {sub === 'event' && <EventMode />}
         {sub === 'arena' && <Arena />}
-        {sub === 'defense' && <Coliseum />}
       </div>
     );
   }
   return (
     <div class="screen adventure av-hub">
-      {/* plus de titre ni de panorama (27/11) : les six tuiles prennent tout l'écran */}
+      {/* plus de titre ni de panorama (27/11) : les tuiles (cinq depuis le retrait du Colisée, 29/11) prennent tout l'écran */}
       <h1 class="sr-only">{t('nav.adventure')}</h1>
       <div class="av-tiles">
         {ADVENTURE_ORDER.map((f) => {

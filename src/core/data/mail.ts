@@ -46,6 +46,17 @@ export const MAILS: MailDef[] = [
     },
   },
   {
+    // Cadeau personnel (state/migrate.ts, retireColiseum) : seulement pour qui avait des insignes ou une récompense en attente.
+    id: 'colisee-retire-2911',
+    at: null,
+    personal: true,
+    title: { fr: 'Le Colisée ferme', en: 'The Colosseum closes' },
+    body: {
+      fr: 'Le Colisée ferme ses portes : les combats entre joueurs continuent dans l\'Arène. Tes insignes sont échangés contre des jetons d\'arène, et ta dernière récompense t\'attend ici.',
+      en: 'The Colosseum closes its doors: player battles continue in the Arena. Your badges are exchanged for arena tokens, and your last reward is waiting here.',
+    },
+  },
+  {
     // Le portail spécial et sa monnaie, le parchemin d’événement (rouge) (27/11/2026) : de quoi l'essayer tout de suite
     id: 'parchemins-rouges-2711',
     at: '2026-11-27T00:00:00Z',

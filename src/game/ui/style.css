@@ -1495,6 +1495,8 @@ button.setting-row:active { filter: brightness(0.95); }
 @keyframes tuto-pulse { to { border-color: #fff; } }
 @keyframes tuto-tap { 0%, 100% { transform: translate(-20%, 10%); } 50% { transform: translate(-20%, 26%); } }
 .tuto-layer { position: fixed; inset: 0; z-index: 899; pointer-events: none; }
+/* la sortie de secours du guide (après 15 s sans rien à toucher) : au milieu de l'écran, loin des vrais boutons */
+.tuto-exit { position: fixed; z-index: 904; left: 50%; top: 45%; translate: -50% -50%; pointer-events: auto; padding: 8px 16px; opacity: 0.85; animation: tuto-in 0.3s ease-out; }
 .tuto-block { position: fixed; pointer-events: auto; background: transparent; touch-action: none; }
 .tuto-ring { animation: tuto-in 0.22s ease-out, tuto-pulse 1s ease-in-out 0.22s infinite alternate; }
 /* la bulle du hibou : une phrase courte, à côté de l'endroit montré, jamais dessus */

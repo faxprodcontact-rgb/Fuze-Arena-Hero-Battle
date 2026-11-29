@@ -3,8 +3,8 @@
 
 /** Niveau de campagne à finir pour débloquer chaque fonction. */
 // Réglés le 28/11 sur le rythme visé (joueur de référence : 3 × 20 min par jour) : un mode de plus à chaque étape du
-// premier jour (tour, missions, donjons, Événement), l'arène en fin de premier jour, la guilde le 2e ou 3e jour, le
-// Colisée vers la fin de la première semaine.
+// premier jour (tour, missions, donjons, Événement), l'arène en fin de premier jour, la guilde le 2e ou 3e jour. Le Colisée
+// (défense, 360) est retiré le 29/11 (décision du propriétaire : on garde l'Arène).
 export const UNLOCKS = {
   tower: 15,
   missions: 30,
@@ -12,7 +12,6 @@ export const UNLOCKS = {
   event: 90,   // le mode Événement (27/11, à la place du boss du jour : core/data/event.ts)
   arena: 140,
   guild: 220,
-  defense: 360,
 } as const;
 export type Feature = keyof typeof UNLOCKS;
 
@@ -46,7 +45,7 @@ export const GEMS_PER_SUMMON = 300;
  * - fin de chaque chapitre de la campagne : RED_SCROLLS.perChapter ;
  * - mode Événement : aux niveaux 10 et 20 de chaque zone (core/data/event.ts, eventScrolls) ;
  * - coffre de la semaine à 100 points : 1 (WEEKLY_CHESTS) ;
- * - boutique du Colisée : 1 contre des insignes (COLISEUM_SHOP, core/data/coliseum.ts) ;
+ * - boutique de l'Arène : 1 contre des jetons d'arène (ARENA_SHOP ; venu du Colisée, retiré le 29/11) ;
  * - boutique, onglet Échanges : 1 contre RED_SCROLLS.gems gemmes, au plus RED_SCROLLS.gemsPerWeek par semaine ;
  * - courrier de bienvenue du portail (core/data/mail.ts, `parchemins-rouges-2711`) : 10.
  */
@@ -152,7 +151,7 @@ export const WEEKLY_QUESTS: QuestDef[] = [
  * horaire de son niveau de campagne) : la récompense garde sa valeur du premier jour au dernier (un montant fixe valait
  * des centaines d'heures au début et presque rien à la fin). Changées en montants par resolveReward (state/selectors.ts).
  */
-export type Reward = Partial<Record<'gold' | 'essence' | 'goldH' | 'essenceH' | 'gems' | 'scrolls' | 'basicScrolls' | 'redScrolls' | 'crystals' | 'dust', number>>;
+export type Reward = Partial<Record<'gold' | 'essence' | 'goldH' | 'essenceH' | 'gems' | 'scrolls' | 'basicScrolls' | 'redScrolls' | 'crystals' | 'dust' | 'arenaTokens', number>>;
 // (28/11) un peu moins généreux : le joueur gratuit de référence reçoit environ 9 invocations par jour (il en avait 13)
 export const DAILY_CHESTS: { points: number; reward: Reward }[] = [
   { points: 20, reward: { basicScrolls: 4 } },
@@ -234,6 +233,8 @@ export const ARENA_SHOP: ShopItem[] = [
   { id: 'a-frag', cost: 300, reward: { fragments: 20 } }, // (28/11 : 200 → 300, les fragments vont au Légendaire visé)
   { id: 'a-gold', cost: 100, reward: { goldH: 8 } },
   { id: 'a-item', cost: 400, reward: { item: 4 } },
+  // (29/11) venu de la boutique du Colisée (retiré) : 400 insignes = 480 jetons (1 insigne = 1,2 jeton, même valeur)
+  { id: 'a-red', cost: 480, reward: { redScrolls: 1 } },
 ];
 export const GUILD_SHOP: ShopItem[] = [
   { id: 'g-frag', cost: 250, reward: { fragments: 20 } },

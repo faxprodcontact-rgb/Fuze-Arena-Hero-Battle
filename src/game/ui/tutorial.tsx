@@ -53,6 +53,11 @@ const LOOT_STEP = 7;
 const LOST_MS = 4000;
 /** Juste après le lancement du jeu (relancé au milieu du tutoriel) : on reprend plus vite (29/11 : 4 s d'écran bloqué). */
 const LOST_FIRST_MS = 1200;
+/**
+ * Sortie de secours (décision du propriétaire, 29/11) : si plus rien n'est à toucher depuis 15 s (hors combat et tirage),
+ * par exemple un bouton renommé que le guide ne trouve plus, un bouton discret permet de continuer sans le guide.
+ */
+const STUCK_MS = 15000;
 let firstRun = true;
 
 /** Le dernier élément visible (la fenêtre du dessus est la dernière de la page). */
@@ -82,6 +87,9 @@ export function TutorialHand() {
   // l'endroit montré, seulement une fois immobile (fin des animations d'arrivée) : la main ne saute pas
   const [box, setBox] = useState<Box | null>(null);
   const advanced = useRef(-1);
+  // la dernière fois qu'un endroit à toucher était visible (sortie de secours, STUCK_MS)
+  const lastSeen = useRef(performance.now());
+  const [stuck, setStuck] = useState(false);
 
   // le cadeau de bienvenue : sa fenêtre s'ouvre d'elle-même (son bouton OK passe à l'étape suivante)
   useEffect(() => {
@@ -114,6 +122,10 @@ export function TutorialHand() {
         seen = null;
         setBox(null);
         // pendant un combat ou un tirage, on attend ; sinon, l'endroit a disparu : on reprend plus haut
+        if (document.querySelector('.battle, .sr-screen')) {
+          missing = now;
+          lastSeen.current = now;
+        } else if (now - lastSeen.current > STUCK_MS) setStuck(true);
         if (document.querySelector('.battle, .sr-screen')) missing = now;
         else if (now - missing > lostAfter && advanced.current !== step) {
           missing = now;
@@ -125,6 +137,8 @@ export function TutorialHand() {
         return;
       }
       missing = now;
+      lastSeen.current = now;
+      setStuck(false);
       const r = el.getBoundingClientRect();
       // dans une fenêtre (butin, cadeau) : la bulle se met hors de la fenêtre, pour ne pas cacher ce qu'on gagne
       const z = el.closest('.modal')?.getBoundingClientRect();
@@ -161,7 +175,21 @@ export function TutorialHand() {
   const block = (style: Record<string, string>) => (
     <div class="tuto-block" style={style} onPointerDown={stop} onClick={stop} onTouchStart={stop} onMouseDown={stop} />
   );
-  if (!box) return <div class="tuto-layer">{block({ left: '0', top: '0', right: '0', bottom: '0' })}</div>;
+  if (!box) {
+    return (
+      <div class="tuto-layer">
+        {block({ left: '0', top: '0', right: '0', bottom: '0' })}
+        {stuck && (
+          <button class="tuto-exit bt bt-ardoise bt-s" onClick={() => {
+            // le guide ne trouve plus où montrer : on le quitte, sans rien perdre (le cadeau de bienvenue est donné s'il manque)
+            setTutorial(-1);
+            const gain = tutorialGift();
+            if (gain) open({ type: 'gain', title: t('tuto.gift'), gain });
+          }}>{t('tuto.exit')}</button>
+        )}
+      </div>
+    );
+  }
   const { x, y, w, h, top, bottom } = box;
   const W = innerWidth, H = innerHeight;
   // la bulle du hibou : du côté où il y a le plus de place, sans jamais couvrir l'endroit montré, la main ni la fenêtre

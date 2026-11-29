@@ -14,7 +14,7 @@ import { W } from './fight-view';
 import { StageCore, type GameLike } from './stage-core';
 import { noteTextures } from './texture-budget';
 
-export type SceneKey = 'idle' | 'battle' | 'coliseum' | 'skill';
+export type SceneKey = 'idle' | 'battle' | 'skill';
 
 /** Le cadre d'un écran : la toile s'y place, à la hauteur de jeu voulue (largeur toujours W). */
 export interface Frame {

@@ -3,7 +3,6 @@ import type { Slot } from '../../core/battle/types';
 import type { GearSlot, Item } from '../../core/data/items';
 import type { DungeonKind, Reward } from '../../core/data/modes';
 import type { EventBonus } from '../../core/data/event';
-import type { FoeHero } from '../../core/coliseum';
 import type { Hero } from '../../core/types';
 
 export interface Wallet {
@@ -52,35 +51,12 @@ export interface ArenaOpponent {
   team: { defId: string; stars: number; level: number; slot: Slot }[];
 }
 
-/** L'adversaire tiré au Colisée (gardé jusqu'au combat : partir et revenir ne le change pas). */
-export interface ColiseumFoe {
-  /** Sa place dans le groupe (core/coliseum.ts, makeGroup). */
-  idx: number;
-  name: string;
-  points: number;
-  team: FoeHero[];
-  seed: number;
-}
-
-/** Le Colisée de la semaine (core/coliseum.ts). */
-export interface ColiseumState {
-  week: string;
-  /** Ligue (0 = Bronze … 5 = Champion). */
-  league: number;
-  /** Graine du groupe de la semaine. */
-  seed: number;
-  points: number;
-  fights: number;
-  wins: number;
-  /** Jour en cours : combats joués et combats achetés aujourd'hui. */
-  day: string;
-  today: number;
-  bought: number;
-  /** Les 3 héros, dans l'ordre de passage. */
-  team: number[];
-  foe?: ColiseumFoe;
-  /** Résultat de la semaine passée, pas encore récupéré. */
-  pending?: { week: string; league: number; rank: number; next: number; gems: number; badge: number };
+/**
+ * Ce qui reste du Colisée dans une vieille sauvegarde (le mode est retiré le 29/11, décision du propriétaire : on garde
+ * l'Arène) : lu une seule fois par state/migrate.ts pour rendre ses insignes et sa récompense en attente, puis effacé.
+ */
+export interface LegacyColiseum {
+  pending?: { gems?: number; badge?: number };
 }
 
 export interface Friend {
@@ -159,7 +135,8 @@ export interface PlayerState {
   friends: { list: Friend[]; day: string; sent: string[]; inbox: string[] };
   arena: { points: number; opponents: ArenaOpponent[] };
   /** Colisée (créé à son ouverture). */
-  coliseum?: ColiseumState;
+  /** Colisée retiré (29/11) : seulement dans une vieille sauvegarde, avant migrate.ts. */
+  coliseum?: LegacyColiseum;
   /** Étape du tutoriel des premières minutes (-1 = fini ou passé). */
   tutorial?: number;
   /** Le cadeau de la fin du tutoriel (10 invocations) a été donné. */

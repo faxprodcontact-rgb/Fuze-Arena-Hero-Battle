@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { HEROES, heroDef } from '../../core/data/heroes';
 import { levelCap } from '../../core/data/stats';
 import { RARITY_RULES } from '../../core/data/stars';
-import { retireHeroes } from './migrate';
+import { retireColiseum, retireHeroes } from './migrate';
 import type { PlayerState } from './types';
 
 const KEY = 'hero-battle-v2';
@@ -77,7 +77,7 @@ export function restore(saved: PlayerState): PlayerState {
   const discovered = saved.discovered ?? [...new Set((saved.heroes ?? []).map((h) => h.defId))];
   // Une ancienne partie déjà commencée ne refait pas le tutoriel.
   const tutorial = saved.tutorial ?? ((saved.campaign?.cleared ?? 0) > 0 ? -1 : 0);
-  const s = retireHeroes({ ...base, ...saved, heroes: saved.heroes ?? [], discovered, tutorial, wallet: { ...base.wallet, ...saved.wallet } });
+  const s = retireColiseum(retireHeroes({ ...base, ...saved, heroes: saved.heroes ?? [], discovered, tutorial, wallet: { ...base.wallet, ...saved.wallet } }));
   // Les héros ont été refondus (raretés) : on ramène étoiles et niveaux dans les limites de leur rareté.
   s.heroes = s.heroes.filter((h) => HERO_IDS.has(h.defId)).map((h) => {
     const rule = RARITY_RULES[heroDef(h.defId).rarity];

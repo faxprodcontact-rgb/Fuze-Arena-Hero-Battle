@@ -11,6 +11,37 @@ import type { Hero, Rarity } from '../../core/types';
 import type { PlayerState } from './types';
 
 export const RETIRED_MAIL = 'heros-retires-2611';
+/** Le message du Colisée retiré (29/11) : ses insignes et sa récompense en attente, rendus une seule fois. */
+export const COLISEUM_MAIL = 'colisee-retire-2911';
+/** 1 insigne = 1,2 jeton d'arène (la même valeur : 250 insignes ou 300 jetons pour un parchemin d'invocation). */
+export const BADGE_TO_TOKENS = 1.2;
+
+/**
+ * Le Colisée est retiré (29/11/2026, décision du propriétaire : on garde l'Arène). Une sauvegarde qui en garde quelque
+ * chose (des insignes, une récompense de la semaine pas prise) reçoit un message avec ce qui lui revient en jetons d'arène
+ * et en gemmes ; puis le Colisée et les insignes sont effacés. Rien ne se fait deux fois (le Colisée n'existe plus après).
+ */
+export function retireColiseum(s: PlayerState): PlayerState {
+  const pending = s.coliseum?.pending;
+  const badges = (s.wallet?.badge ?? 0) + (pending?.badge ?? 0);
+  const gems = pending?.gems ?? 0;
+  if (!s.coliseum && !badges) return s;
+  const reward: Reward = {};
+  if (badges > 0) reward.arenaTokens = Math.round(badges * BADGE_TO_TOKENS);
+  if (gems > 0) reward.gems = gems;
+  delete s.coliseum;
+  if (s.wallet) s.wallet.badge = 0;
+  if (Object.keys(reward).length) {
+    const box = (s.mail ??= { got: {}, read: [], claimed: [] });
+    if (!box.claimed.includes(COLISEUM_MAIL)) {
+      const prev = box.personal?.[COLISEUM_MAIL] ?? {};
+      const total: Reward = { ...prev };
+      for (const [k, v] of Object.entries(reward)) total[k as keyof Reward] = (total[k as keyof Reward] ?? 0) + (v ?? 0);
+      box.personal = { ...box.personal, [COLISEUM_MAIL]: total };
+    }
+  }
+  return s;
+}
 
 /** Ce que vaut une copie (telle qu'elle sort de l'invocation) d'un héros retiré. */
 const PER_COPY: Record<Rarity, Reward> = {
@@ -84,10 +115,6 @@ export function retireHeroes(s: PlayerState): PlayerState {
   for (const m of s.daily?.missions ?? []) m.heroUids = m.heroUids.filter((uid) => !goneUids.has(uid));
   for (const o of s.arena?.opponents ?? []) for (const m of o.team) m.defId = stand(m.defId);
   for (const f of s.friends?.list ?? []) for (const m of f.team) m.defId = stand(m.defId);
-  if (s.coliseum) {
-    s.coliseum.team = (s.coliseum.team ?? []).filter((uid) => !goneUids.has(uid));
-    for (const m of s.coliseum.foe?.team ?? []) m.defId = stand(m.defId);
-  }
 
   if (Object.keys(reward).length) {
     const box = (s.mail ??= { got: {}, read: [], claimed: [] });

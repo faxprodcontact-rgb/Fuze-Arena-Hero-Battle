@@ -5,10 +5,9 @@ import { HEROES, heroDef } from '../src/core/data/heroes';
 import { FEATURED_BANNER, LEGENDARY_PITY, SUMMON_RATES } from '../src/core/data/summon';
 import { createRng } from '../src/core/rng';
 import { featuredLegends, summonFeatured, summonOne } from '../src/core/summon';
-import { COLISEUM_SHOP } from '../src/core/data/coliseum';
 import { MAILS } from '../src/core/data/mail';
 import { EVENT_SCROLL_LEVELS, eventScrolls } from '../src/core/data/event';
-import { RED_SCROLLS, WEEKLY_CHESTS } from '../src/core/data/modes';
+import { ARENA_SHOP, RED_SCROLLS, WEEKLY_CHESTS } from '../src/core/data/modes';
 import { buyExchange, buyRedScroll, checkMail, claimMail, redScrollsBought, summon, summonCost } from '../src/game/state/actions';
 import { fresh, getState, replaceState, restore } from '../src/game/state/store';
 
@@ -89,15 +88,15 @@ describe('le portail spécial', () => {
     expect(getState().wallet.redScrolls).toBe(10);
   });
 
-  it('où gagner des parchemins rouges : mode Événement, coffre de la semaine, Colisée, boutique (limitée)', () => {
+  it('où gagner des parchemins rouges : mode Événement, coffre de la semaine, Arène, boutique (limitée)', () => {
     expect(EVENT_SCROLL_LEVELS.map((l) => eventScrolls(1, l))).toEqual([1, 1]);
     expect(WEEKLY_CHESTS[WEEKLY_CHESTS.length - 1]!.reward.redScrolls).toBe(1);
     expect(RED_SCROLLS.perChapter).toBeGreaterThan(0);
-    // Colisée : contre des insignes
+    // Arène : contre des jetons (venu du Colisée, retiré le 29/11)
     const st = getState();
-    const red = COLISEUM_SHOP.find((x) => x.reward.redScrolls)!;
-    st.wallet.badge = red.cost;
-    expect(buyExchange('coliseum', red.id)?.currencies.redScrolls).toBe(1);
+    const red = ARENA_SHOP.find((x) => x.reward.redScrolls)!;
+    st.wallet.arenaTokens = red.cost;
+    expect(buyExchange('arena', red.id)?.currencies.redScrolls).toBe(1);
     // boutique : contre des gemmes, au plus RED_SCROLLS.gemsPerWeek par semaine
     st.wallet.gems = RED_SCROLLS.gems * (RED_SCROLLS.gemsPerWeek + 2);
     for (let i = 0; i < RED_SCROLLS.gemsPerWeek; i++) expect(buyRedScroll()?.currencies.redScrolls).toBe(1);
