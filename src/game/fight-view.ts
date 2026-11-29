@@ -243,6 +243,7 @@ export abstract class FightScene extends Phaser.Scene {
       // nouveau combat (accueil) : plus rien en route
       this.lanes.clear();
       this.hitBy.clear();
+      this.away.clear();
       this.queue.length = 0;
       this.strikesEnd = 0;
     }
@@ -364,6 +365,8 @@ export abstract class FightScene extends Phaser.Scene {
   private lanes = new Map<string, { free: number; wait: { e: BattleEvent; speed: number }[] }>();
   /** Par combattant : un coup qui le vise est en route jusqu'à ce moment (sa barre attend le coup, sans suivre les règles). */
   private hitBy = new Map<string, number>();
+  /** Par combattant : il est parti frapper au corps à corps (loin de sa place) jusqu'à ce moment. */
+  private away = new Map<string, number>();
   /** Fin du dernier coup lancé : une nouvelle vague, un duel ou la fin attendent qu'il soit joué. */
   private strikesEnd = 0;
 
@@ -423,6 +426,7 @@ export abstract class FightScene extends Phaser.Scene {
           this.busy = this.turnMs ?? TURN_MS.wave / q.speed;
           this.lanes.clear();
           this.hitBy.clear();
+          this.away.clear();
           return;
         }
       }
@@ -430,6 +434,8 @@ export abstract class FightScene extends Phaser.Scene {
     }
     // les barres de vie rattrapent les règles (brûlures, etc.), sauf celles qu'un coup en route va toucher
     for (const [id, v] of this.views) if (now >= (this.hitBy.get(id) ?? 0)) v.hp = v.unit.hp;
+    // l'affichage prend du retard (un coup attend que sa cible revienne à sa place) : les règles l'attendent
+    if ([...this.lanes.values()].some((l) => l.wait.length >= 2)) return;
     this.stepAcc = Math.min(this.stepAcc + delta * speed, 1000);
     while (this.stepAcc >= TICK_MS && !this.battle.over) {
       this.stepAcc -= TICK_MS;
@@ -467,22 +473,31 @@ export abstract class FightScene extends Phaser.Scene {
   private playLanes(now: number) {
     for (const [id, lane] of this.lanes) {
       if (!lane.wait.length || now < lane.free) continue;
-      const q = lane.wait.shift()!;
+      const q = lane.wait[0]!;
       const e = q.e as Extract<BattleEvent, { type: 'attack' | 'skill' }>;
       const src = this.views.get(id);
-      // il prend du retard (deux coups décidés de suite, une spéciale longue) : il joue plus vite pour suivre les règles
-      let sp = q.speed * (lane.wait.length ? 1.6 : 1);
-      if (src && e.type === 'attack' && !lane.wait.length) {
-        const next = (src.unit.cooldown * TICK_MS) / q.speed;
-        sp = q.speed * Math.min(1.6, Math.max(1, 1150 / q.speed / Math.max(1, next)));
-      }
       const hits = e.type === 'attack' ? [e.hit] : e.hits;
+      // Cohérence (29/11, demande du propriétaire : « il se déplace vers la personne mais elle n'est pas là ») : un coup
+      // part seulement quand ses cibles ennemies sont à leur place ; celui qui doit se déplacer ne part pas pendant qu'un
+      // coup arrive sur lui. Sinon il attend son tour (les règles l'attendent aussi, advanceTogether).
+      if (src && !src.dying) {
+        const genre = src.hd?.ch.anims[e.type === 'attack' ? 'attaque' : 'speciale']?.genre;
+        const foesAway = hits.some((h) => {
+          const t = this.views.get(h.target);
+          return t && t.unit.side !== src.unit.side && !t.dying && now < (this.away.get(h.target) ?? 0);
+        });
+        if (foesAway || (genre === 'melee' && now < (this.hitBy.get(id) ?? 0))) continue;
+      }
+      lane.wait.shift();
+      // la vitesse choisie par le joueur (×1, ×2, ×3), sans autre accélération (demande du 29/11 : « garde la vitesse d'avant »)
+      const sp = q.speed;
       this.turnMs = undefined;
       if (src?.dying || !src) hits.forEach((h) => this.showHit(h, e.type === 'skill'));
       else if (e.type === 'attack') {
         if (!this.hdStrike(e.source, 'attaque', hits, sp)) this.showHit(e.hit, false);
       } else if (!this.hdStrike(e.source, 'speciale', hits, sp, e.skill)) hits.forEach((h) => this.showHit(h, true));
       const ms = this.turnMs ?? 0;
+      if (src?.hd?.ch.anims[e.type === 'attack' ? 'attaque' : 'speciale']?.genre === 'melee') this.away.set(id, now + ms);
       lane.free = now + Math.max(0, ms - 120 / sp);
       this.strikesEnd = Math.max(this.strikesEnd, now + ms);
       for (const h of hits) this.hitBy.set(h.target, Math.max(this.hitBy.get(h.target) ?? 0, now + ms));

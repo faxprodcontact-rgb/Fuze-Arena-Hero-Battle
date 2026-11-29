@@ -12,6 +12,7 @@ import {
   ENERGY_MAX,
   ENERGY_PER_ATTACK,
   ENERGY_PER_HIT_TAKEN,
+  HP_SCALE,
   LEADER_SLOT,
   MAX_TICKS,
   ROWS,
@@ -76,8 +77,9 @@ function prepareSide(units: readonly UnitInit[]): UnitInit[] {
 
 function spawn(init: UnitInit, startEnergy = 0): Unit {
   // Le décalage de départ dépend du poste : les attaques ne tombent pas toutes en même temps.
-  const hp = init.hpFrac === undefined ? init.maxHp : Math.max(1, Math.round(init.maxHp * init.hpFrac));
-  return { ...init, hp, energy: startEnergy, shield: 0, stun: 0, cooldown: 3 + init.slot * 2, dead: false, statuses: [] };
+  const maxHp = Math.max(1, Math.round(init.maxHp * HP_SCALE));
+  const hp = init.hpFrac === undefined ? maxHp : Math.max(1, Math.round(maxHp * init.hpFrac));
+  return { ...init, maxHp, hp, energy: startEnergy, shield: 0, stun: 0, cooldown: 3 + init.slot * 2, dead: false, statuses: [] };
 }
 
 interface Ctx {

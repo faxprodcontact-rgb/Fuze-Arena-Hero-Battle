@@ -30,7 +30,7 @@ describe('effets', () => {
   it('la brûlure fait des dégâts chaque seconde', () => {
     const { b } = castOnce(unit('h', 'hero', 2, [{ type: 'status', target: 'front', status: 'burn', value: 0.5, seconds: 3 }]), [unit('e', 'enemy', 0, [])], 35);
     // 3 secondes de brûlure à 50 % d'une attaque de 100 = 150 dégâts.
-    expect(1000 - b.enemies[0]!.hp).toBe(150);
+    expect(b.enemies[0]!.maxHp - b.enemies[0]!.hp).toBe(150);
   });
 
   it('la provocation attire les coups', () => {
@@ -38,14 +38,14 @@ describe('effets', () => {
       unit('h', 'hero', 2, [{ type: 'damage', target: 'back', power: 1 }]),
       [unit('front', 'enemy', 0, []), unit('back', 'enemy', 4, [])],
     );
-    expect(b.enemies.find((e) => e.id === 'back')!.hp).toBeLessThan(1000);
+    expect(b.enemies.find((e) => e.id === 'back')!.hp).toBeLessThan(b.enemies.find((e) => e.id === 'back')!.maxHp);
     const b2 = new Battle({ heroes: [unit('h', 'hero', 2, [{ type: 'damage', target: 'back', power: 1 }])], waves: [[unit('front', 'enemy', 0, []), unit('back', 'enemy', 4, [])]], seed: 1, auto: false });
     b2.enemies[0]!.statuses.push({ kind: 'taunt', value: 0, ticks: 50, power: 0, source: 'x' });
     b2.heroes[0]!.energy = 100;
     b2.requestSkill('h');
     b2.step();
-    expect(b2.enemies.find((e) => e.id === 'front')!.hp).toBeLessThan(1000);
-    expect(b2.enemies.find((e) => e.id === 'back')!.hp).toBe(1000);
+    expect(b2.enemies.find((e) => e.id === 'front')!.hp).toBeLessThan(b2.enemies[0]!.maxHp);
+    expect(b2.enemies.find((e) => e.id === 'back')!.hp).toBe(b2.enemies.find((e) => e.id === 'back')!.maxHp);
   });
 
   it('la réanimation ramène un allié tombé', () => {
@@ -57,7 +57,7 @@ describe('effets', () => {
     b.heroes[0]!.energy = 100;
     b.requestSkill('h');
     b.step();
-    expect(b.heroes[1]!.hp).toBe(300);
+    expect(b.heroes[1]!.hp).toBe(Math.round(b.heroes[1]!.maxHp * 0.3));
   });
 
   it('les passifs se débloquent avec les étoiles', () => {

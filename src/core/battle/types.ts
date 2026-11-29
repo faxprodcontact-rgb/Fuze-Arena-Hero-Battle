@@ -176,8 +176,16 @@ export interface BattleSetup {
 
 /** Énergie : un combattant lance sa compétence à 100. */
 export const ENERGY_MAX = 100;
-export const ENERGY_PER_ATTACK = 20;
-export const ENERGY_PER_HIT_TAKEN = 8;
+// (29/11 : 20 → 25 et 8 → 10, avec HP_SCALE : des combats plus courts gardent leurs spéciales)
+export const ENERGY_PER_ATTACK = 25;
+export const ENERGY_PER_HIT_TAKEN = 10;
+/**
+ * Des coups plus forts, des combats plus courts (29/11/2026, demande du propriétaire : « que tous tapent plus fort pour que
+ * les combats finissent plus vite », à la vitesse d'avant) : au combat, la vie de TOUS (héros et monstres) est multipliée
+ * par ce nombre ; attaques, soins et boucliers ne changent pas, chaque coup pèse donc plus lourd. La vie affichée dans
+ * les fiches et la puissance ne changent pas.
+ */
+export const HP_SCALE = 0.62;
 /** Au-delà de ce nombre de tours (90 s), le combat est perdu. */
 export const MAX_TICKS = 900;
 export const TICK_MS = 100;
