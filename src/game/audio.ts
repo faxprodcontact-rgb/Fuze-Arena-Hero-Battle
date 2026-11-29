@@ -10,15 +10,18 @@
 //   Jeu caché (autre appli) : la musique s'arrête, elle reprend au retour.
 // - Réglages : s.settings.sound (effets) et s.settings.music (musique), dans les Réglages.
 import { artUrl } from './art-url';
-import { SONS, SONS_URL, type Musique, type Son } from './sons';
+import { GROUPES, SONS, SONS_URL, type Groupe, type Musique, type Son } from './sons';
 import { getState, subscribe } from './state/store';
 
 /** Volume des effets et de la musique (la musique reste en fond, sous les effets). */
-const SFX_VOL = 0.9;
+const SFX_VOL = 0.5; // (29/11, le propriétaire : « les bruitages moins forts aussi » : 0,9 → 0,5)
 const MUSIC_VOL = 0.42;
 /** Durée du fondu d'un morceau à l'autre (s). */
 const FADE = 0.9;
 const MIN_GAP = 0.06;
+/** (29/11, le propriétaire : « toujours le même bruit, agaçant ») les sons d'attaque de base attendent plus longtemps
+ * avant de rejouer : 10 combattants qui frappent ensemble ne font plus un mitraillage. */
+const COMBAT_GAP: Partial<Record<Groupe | Son, number>> = { hit: 0.12, swing: 0.22, shoot: 0.22, cast: 0.22, miss: 0.2, heal: 0.15, shield: 0.15 };
 const MAX_VOICES = 8;
 
 /** Le type de combat (state/actions.ts, BattleRequest) : seulement ce qui choisit la musique. */
@@ -36,7 +39,18 @@ export function musicFor(tab: string, battle?: BattleLike | null): Musique {
 /** Le son d'un sort spécial, selon l'élément de celui qui le lance. */
 export function spellSound(element: string): Son {
   return element === 'fire' ? 'spell-fire' : element === 'water' ? 'spell-water' : element === 'earth' ? 'spell-earth'
-    : element === 'wind' ? 'spell-wind' : 'cast';
+    : element === 'wind' ? 'spell-wind' : 'spell-magic';
+}
+
+/** Un son précis : une des versions au hasard pour un groupe (`hit` → hit-1…hit-5), sinon le son lui-même. */
+export function pickSound(name: Son | Groupe): Son {
+  const list = (GROUPES as Record<string, readonly Son[]>)[name];
+  return list ? list[Math.floor(Math.random() * list.length)]! : (name as Son);
+}
+
+/** Le temps minimal entre deux fois le même son (ou le même groupe), en secondes. */
+export function minGap(name: Son | Groupe): number {
+  return COMBAT_GAP[name] ?? MIN_GAP;
 }
 
 // ---- le moteur (navigateur seulement) ----
@@ -46,7 +60,7 @@ let sfxBus: GainNode | null = null;
 let musicBus: GainNode | null = null;
 let sheet: AudioBuffer | null = null;
 let loading = false;
-const lastAt = new Map<Son, number>();
+const lastAt = new Map<Son | Groupe, number>();
 let voices = 0;
 
 /** La musique que l'écran demande, et les morceaux déjà ouverts (on reprend où on en était). */
@@ -84,14 +98,14 @@ async function loadSheet(): Promise<void> {
   }
 }
 
-/** Joue un effet (rien si les sons sont coupés, ou avant le premier toucher). */
-export function sfx(name: Son, volume = 1): void {
+/** Joue un effet (rien si les sons sont coupés, ou avant le premier toucher). Un groupe (`hit`) : une version au hasard. */
+export function sfx(name: Son | Groupe, volume = 1): void {
   const c = ctx;
   if (!c || !sheet || !sfxBus || c.state !== 'running' || !settings().sound) return;
   const now = c.currentTime;
-  if (now - (lastAt.get(name) ?? -1) < MIN_GAP || voices >= MAX_VOICES) return;
+  if (now - (lastAt.get(name) ?? -1) < minGap(name) || voices >= MAX_VOICES) return;
   lastAt.set(name, now);
-  const [start, dur] = SONS[name];
+  const [start, dur] = SONS[pickSound(name)];
   const src = c.createBufferSource();
   src.buffer = sheet;
   // les coups qui se répètent sonnent un peu différemment à chaque fois

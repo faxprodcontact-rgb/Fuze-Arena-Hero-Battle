@@ -13,7 +13,7 @@ import { CARD, GLOW_PAD, HUD_RES, ROUND, ROUND_LIP, WIDE, cardRimPoint, hudText,
 import { t } from './i18n';
 import { headUrl } from './art';
 import { battleLook } from './look';
-import { setAuto, setSpeed, type BattleRequest, type BattleResult } from './state/actions';
+import { setAuto, setSetting, setSpeed, type BattleRequest, type BattleResult } from './state/actions';
 import { getState } from './state/store';
 import { killGame, releaseIdle } from './game-kill';
 
@@ -259,7 +259,20 @@ export class BattleScene extends FightScene {
     this.paused = true;
     this.tweens.pauseAll();
     this.time.paused = true;
+    this.drawPause();
+  }
+
+  /** La fenêtre de pause : reprendre, quitter, et (29/11) couper ou remettre la musique et les bruitages. */
+  private drawPause() {
+    this.pauseLayer?.destroy();
     const H = this.scale.height;
+    const st = getState().settings;
+    // allumé : dalle de basalte ; coupé : galet (comme les autres boutons du combat)
+    const toggle = (y: number, key: 'music' | 'sound', on: boolean) => this.wideButton(W / 2, y, on ? 'basalte' : 'galet',
+      t(`battle.${key}${on ? 'On' : 'Off'}`), () => {
+        setSetting(key, !getState().settings[key]);
+        this.drawPause();
+      });
     const veil = this.add.rectangle(0, 0, W, H, 0x0a0620, 0.6).setOrigin(0).setInteractive();
     const icon = this.add.image(W / 2, H / 2 - 150, 'hud-pause').setDisplaySize(64, 64).setAlpha(0.9);
     const resume = this.wideButton(W / 2, H / 2 - 30, 'basalte', t('battle.resume'), () => {
@@ -273,7 +286,9 @@ export class BattleScene extends FightScene {
       this.pauseLayer?.destroy();
       this.finish();
     });
-    this.pauseLayer = this.add.container(0, 0, [veil, icon, resume, quit]).setDepth(6000);
+    const music = toggle(H / 2 + 210, 'music', st.music);
+    const sound = toggle(H / 2 + 320, 'sound', st.sound);
+    this.pauseLayer = this.add.container(0, 0, [veil, icon, resume, quit, music, sound]).setDepth(6000);
   }
 
   update(_time: number, delta: number) {

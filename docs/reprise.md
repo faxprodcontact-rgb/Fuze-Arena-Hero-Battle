@@ -2,7 +2,10 @@
 
 À lire en premier dans une nouvelle conversation (avec `CLAUDE.md`). Détail de chaque version : `docs/journal.md`.
 
-## Version en ligne : v0.81.0
+## Version en ligne : v0.81.1
+
+- **v0.81.1** (29/11) : sons retouchés après écoute (attaques plus douces et variées, apparition des héros, bruitages
+  moins forts, musique et bruitages à couper depuis le menu pause).
 
 - **v0.81.0** (29/11) : sons et musique (4 musiques chill house Pixabay, 27 effets ; `src/game/audio.ts`, `outils-audio/`).
   À faire écouter au propriétaire. Licences : `outils-audio/SOURCES.md`.

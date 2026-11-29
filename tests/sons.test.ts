@@ -2,7 +2,7 @@
 // musique (accueil, menus, combats, Événement et boss).
 import { existsSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { musicFor, spellSound } from '../src/game/audio';
+import { minGap, musicFor, pickSound, spellSound } from '../src/game/audio';
 import { MUSIQUES, SONS, SONS_URL } from '../src/game/sons';
 
 describe('sons et musique', () => {
@@ -31,11 +31,21 @@ describe('sons et musique', () => {
     expect(musicFor('adventure', { kind: 'dungeon', damageMode: true })).toBe('evenement');
   });
 
+  it('les attaques de base varient : une version au hasard, et pas trop souvent (29/11)', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 200; i++) seen.add(pickSound('hit'));
+    expect([...seen].every((n) => n.startsWith('hit-'))).toBe(true);
+    expect(seen.size).toBeGreaterThan(2);
+    expect(pickSound('reward')).toBe('reward');
+    expect(minGap('hit')).toBeGreaterThanOrEqual(0.1);
+    expect(minGap('swing')).toBeGreaterThan(minGap('reward'));
+  });
+
   it('un sort spécial sonne selon l’élément de celui qui le lance', () => {
     expect(spellSound('fire')).toBe('spell-fire');
     expect(spellSound('water')).toBe('spell-water');
     expect(spellSound('earth')).toBe('spell-earth');
     expect(spellSound('wind')).toBe('spell-wind');
-    expect(spellSound('???')).toBe('cast');
+    expect(spellSound('???')).toBe('spell-magic');
   });
 });

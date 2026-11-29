@@ -122,14 +122,16 @@ def sweep(n: int, *pts: float) -> np.ndarray:
 
 
 def bell(freq: float, sec: float, amp: float = 1.0) -> np.ndarray:
-    """Une cloche douce (partiels inharmoniques, chacun s'éteint à sa vitesse)."""
+    """Une cloche douce, façon boîte à musique (29/11, le propriétaire trouvait les sons « trop informatiques ») : deux
+    voix un peu désaccordées (chorus), partiels aigus discrets, attaque adoucie, puis un filtre qui arrondit le tout."""
     t = t_axis(sec)
     out = np.zeros_like(t)
-    for mult, a, decay in ((1, 1.0, 3.0), (2.0, 0.45, 5.0), (2.76, 0.3, 7.0), (4.07, 0.16, 10.0), (5.4, 0.08, 14.0)):
-        out += a * np.sin(2 * np.pi * freq * mult * t) * np.exp(-decay * t / sec * 2.2)
-    att = int(0.004 * SR)
-    out[:att] *= np.linspace(0, 1, att)
-    return out * amp
+    for detune in (1.0, 1.0035):
+        for mult, a, decay in ((1, 1.0, 3.0), (2.0, 0.32, 5.0), (2.76, 0.16, 7.0), (4.07, 0.06, 10.0)):
+            out += a * np.sin(2 * np.pi * freq * detune * mult * t) * np.exp(-decay * t / sec * 2.2)
+    att = int(0.012 * SR)
+    out[:att] *= np.linspace(0, 1, att) ** 2
+    return lowpass(out, 4200) * amp
 
 
 NOTE = {'C4': 261.63, 'Eb4': 311.13, 'G4': 392.0, 'C5': 523.25, 'E5': 659.25, 'G5': 783.99, 'B5': 987.77,
@@ -174,13 +176,54 @@ def earth() -> np.ndarray:
     return reverb(mix((thump, 0), (rumble, 0.0), (rocks, 0.05)), 0.5, 0.15)
 
 
-def shimmer() -> np.ndarray:
-    sec = 1.9
+def thump(f0: float, f1: float, sec: float, decay: float) -> np.ndarray:
+    """Un choc sourd : une note grave qui descend et s'éteint vite."""
     t = t_axis(sec)
-    chord = sum(bell(NOTE[n], sec, 0.5) for n in ('C5', 'E5', 'G5', 'B5', 'D6'))
-    chord *= np.minimum(1, t / 0.12) * (0.85 + 0.15 * np.sin(2 * np.pi * 7 * t))
-    sparks = mix(*[(bell(float(rng.uniform(2200, 4200)), 0.35, 0.25), float(rng.uniform(0.05, 1.3))) for _ in range(14)])
-    return reverb(mix((chord, 0), (sparks, 0)), 1.1, 0.35)
+    return np.sin(2 * np.pi * np.cumsum(np.interp(t, [0, sec], [f0, f1])) / SR) * np.exp(-t * decay)
+
+
+def soft_hit(p: float) -> np.ndarray:
+    """Un impact sourd et rond (corps qui encaisse), jamais métallique ; `p` change sa hauteur."""
+    body = thump(150 * p, 60 * p, 0.2, 22)
+    n = int(0.07 * SR)
+    burst = lowpass(rng.standard_normal(n), 1500 * p) * np.exp(-np.linspace(0, 9, n)) * 2.5
+    return reverb(mix((body, 0), (burst, 0)), 0.25, 0.1)
+
+
+def blip(p: float) -> np.ndarray:
+    """Une petite touche de magie pour les attaques de base des mages (court, aéré)."""
+    n = int(0.28 * SR)
+    air = bandpass(rng.standard_normal(n), sweep(n, 1800 * p, 3200 * p), 3.0) * swell(n, 0.2)
+    t = t_axis(0.28)
+    tone = np.sin(2 * np.pi * np.cumsum(np.interp(t, [0, 0.28], [880 * p, 1320 * p])) / SR) * np.exp(-t * 14) * 0.25
+    return reverb(air + tone, 0.4, 0.2)
+
+
+def riser(sec: float) -> np.ndarray:
+    """Un souffle qui monte (l'attente avant l'apparition)."""
+    n = int(sec * SR)
+    return bandpass(rng.standard_normal(n), sweep(n, 250, 2600), 1.6) * np.linspace(0, 1, n) ** 2.2
+
+
+def boom(sec: float = 0.7) -> np.ndarray:
+    """Le choc grave de l'apparition (sourd, sans attaque métallique)."""
+    n = int(sec * SR)
+    rumble = lowpass(rng.standard_normal(n), 180) * np.exp(-np.linspace(0, 6, n)) * 5
+    return thump(80, 36, sec, 6) + rumble
+
+
+def appear(level: int) -> np.ndarray:
+    """L'apparition d'un héros (29/11, remplace un « bip » d'interface) : un souffle qui monte, un choc sourd, puis les
+    étincelles magiques (sons de sorts libres) ; plus long et plus profond selon la rareté (0 commun/rare, 1 épique, 2 légendaire)."""
+    rise = (0.28, 0.45, 0.8)[level]
+    sparkle = cut(load('jaggedstone-magic/magical_2.ogg'), (0.6, 0.9, 1.3)[level])
+    parts = [(riser(rise) * 0.6, 0), (boom((0.35, 0.55, 0.8)[level]) * (0.35, 0.6, 0.9)[level], rise - 0.03),
+             (sparkle * (0.6, 0.75, 0.8)[level], rise - 0.06)]
+    if level >= 1:
+        parts.append((load('jaggedstone-magic/magical_6.ogg') * 0.55, rise))
+    if level == 2:
+        parts.append((load('jaggedstone-magic/magical_1.ogg') * 0.6, rise + 0.05))
+    return reverb(mix(*parts), (0.6, 0.9, 1.4)[level], (0.18, 0.25, 0.32)[level])
 
 
 # ---- la planche : nom → (son, volume crête en dB) ----
@@ -190,26 +233,39 @@ def build() -> dict[str, tuple[np.ndarray, float]]:
     # interface
     s['tap'] = (load('kenney-interface/click_001.ogg'), -15)
     s['tab'] = (load('kenney-interface/pluck_001.ogg'), -13)
-    s['reward'] = (load('kenney-interface/confirmation_002.ogg'), -9)
+    # (29/11) plus de « bip » d'interface pour un gain : des pièces et une étincelle
+    s['reward'] = (reverb(mix((load('kenney-rpg/handleCoins2.ogg'), 0), (cut(load('jaggedstone-magic/magical_2.ogg'), 0.6) * 0.5, 0.04)), 0.5, 0.15), -11)
     s['error'] = (load('kenney-interface/error_001.ogg'), -12)
     s['coins'] = (load('kenney-rpg/handleCoins.ogg'), -7)
     s['chest'] = (mix((load('kenney-rpg/metalLatch.ogg'), 0), (load('kenney-rpg/handleCoins2.ogg'), 0.12)), -9)
     s['levelup'] = (reverb(chime([('C5', 0, 0.8), ('E5', 0.08, 0.8), ('G5', 0.16, 0.8), ('C6', 0.26, 0.9)], 0.9), 0.8, 0.25), -9)
     s['fusion'] = (load('jaggedstone-magic/magical_1.ogg'), -9)
     # invocation
-    s['summon-charge'] = (load('jaggedstone-magic/magical_4.ogg'), -10)
-    s['reveal'] = (load('kenney-interface/confirmation_001.ogg'), -10)
-    s['reveal-epic'] = (load('jaggedstone-magic/magical_6.ogg'), -8)
-    s['reveal-legend'] = (shimmer(), -7)
+    s['summon-charge'] = (mix((load('jaggedstone-magic/magical_4.ogg'), 0), (riser(1.6) * 0.35, 0.4)), -11)
+    s['reveal'] = (appear(0), -12)
+    s['reveal-epic'] = (appear(1), -9)
+    s['reveal-legend'] = (appear(2), -7)
     # combat
-    s['swing'] = (load('kenney-rpg/drawKnife1.ogg'), -13)
-    s['hit'] = (load('kenney-rpg/chop.ogg'), -9)
-    s['crit'] = (mix((load('kenney-rpg/chop.ogg'), 0), (cut(load('kenney-rpg/metalPot1.ogg'), 0.45) * 0.5, 0.01)), -7)
-    s['shoot'] = (whoosh(0.32, (900, 2600), 2.5, 0.3), -12)
-    s['miss'] = (whoosh(0.26, (600, 1700), 2.0, 0.4), -16)
-    s['heal'] = (cut(load('jaggedstone-magic/magical_2.ogg'), 0.9), -12)
-    s['shield'] = (cut(load('jaggedstone-magic/magical_3.ogg'), 1.0), -12)
-    s['ko'] = (load('kenney-rpg/dropLeather.ogg'), -10)
+    # (29/11, le propriétaire : « trop fort, toujours le même bruit, agaçant ») : les attaques de base sont bien plus douces
+    # que les sorts, et chacune a plusieurs versions (audio.ts en tire une au hasard : `GROUPES`)
+    for i, f in enumerate(('drawKnife1', 'drawKnife2', 'drawKnife3'), 1):
+        s[f'swing-{i}'] = (load(f'kenney-rpg/{f}.ogg'), -23)
+    s['hit-1'] = (soft_hit(1.0), -20)
+    s['hit-2'] = (soft_hit(0.8), -20)
+    s['hit-3'] = (soft_hit(1.25), -21)
+    s['hit-4'] = (load('kenney-rpg/bookPlace1.ogg'), -22)
+    s['hit-5'] = (cut(load('kenney-rpg/knifeSlice2.ogg'), 0.3), -23)
+    s['shoot-1'] = (whoosh(0.28, (900, 2400), 2.5, 0.3), -22)
+    s['shoot-2'] = (whoosh(0.30, (700, 2000), 3.0, 0.35), -22)
+    s['shoot-3'] = (whoosh(0.26, (1100, 2900), 2.2, 0.3), -23)
+    s['cast-1'] = (blip(1.0), -21)
+    s['cast-2'] = (blip(0.85), -21)
+    s['cast-3'] = (blip(1.2), -22)
+    s['crit'] = (mix((soft_hit(0.9), 0), (load('kenney-rpg/chop.ogg') * 0.6, 0), (cut(load('kenney-rpg/metalPot1.ogg'), 0.4) * 0.3, 0.01)), -13)
+    s['miss'] = (whoosh(0.26, (600, 1700), 2.0, 0.4), -22)
+    s['heal'] = (cut(load('jaggedstone-magic/magical_2.ogg'), 0.6), -16)
+    s['shield'] = (cut(load('jaggedstone-magic/magical_3.ogg'), 0.7), -16)
+    s['ko'] = (load('kenney-rpg/dropLeather.ogg'), -14)
     s['victory'] = (reverb(chime([('C5', 0, 0.7), ('E5', 0.12, 0.7), ('G5', 0.24, 0.7), ('C5', 0.42, 0.5), ('E5', 0.42, 0.5),
                                   ('G5', 0.42, 0.5), ('C6', 0.42, 0.7)], 1.3), 1.0, 0.3), -8)
     s['defeat'] = (lowpass(reverb(chime([('G4', 0, 0.7), ('Eb4', 0.22, 0.7), ('C4', 0.44, 0.8)], 1.3), 1.0, 0.3), 2400), -11)
@@ -218,7 +274,7 @@ def build() -> dict[str, tuple[np.ndarray, float]]:
     s['spell-fire'] = (fire(), -8)
     s['spell-wind'] = (wind(), -9)
     s['spell-earth'] = (earth(), -7)
-    s['cast'] = (load('jaggedstone-magic/magical_5.ogg'), -10)
+    s['spell-magic'] = (cut(load('jaggedstone-magic/magical_5.ogg'), 0.9), -12)
     return s
 
 
@@ -246,12 +302,21 @@ def sprite() -> None:
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(wav), '-ac', '1', '-ar', str(SR), '-c:a', 'libmp3lame',
                         '-b:a', '96k', str(OUT / 'sons.mp3')], check=True)
     lines = [f"  '{k}': [{v[0]}, {v[1]}]," for k, v in table.items()]
+    groups: dict[str, list[str]] = {}
+    for k in table:
+        base, _, num = k.rpartition('-')
+        if base and num.isdigit():
+            groups.setdefault(base, []).append(k)
+    glines = [f"  '{g}': [{', '.join(repr(v) for v in vs)}]," for g, vs in groups.items()]
     TS.write_text(
         "// GÉNÉRÉ par outils-audio/fabrique_sons.py (ne pas modifier à la main) : la planche des effets sonores\n"
         "// (public/art/audio/sons.mp3) et l'endroit de chaque son, en secondes : [début, durée].\n"
         "export const SONS_URL = 'art/audio/sons.mp3';\n\n"
         "export const SONS = {\n" + "\n".join(lines) + "\n} as const satisfies Record<string, readonly [number, number]>;\n\n"
         "export type Son = keyof typeof SONS;\n\n"
+        "/** Les sons qui ont plusieurs versions (`hit` = hit-1, hit-2…) : audio.ts en tire une au hasard. */\n"
+        "export const GROUPES = {\n" + "\n".join(glines) + "\n} as const satisfies Record<string, readonly Son[]>;\n\n"
+        "export type Groupe = keyof typeof GROUPES;\n\n"
         "/** Les musiques de fond (public/art/audio/musique-<nom>.mp3). */\n"
         "export const MUSIQUES = ['accueil', 'menus', 'combat', 'evenement'] as const;\n"
         "export type Musique = (typeof MUSIQUES)[number];\n",

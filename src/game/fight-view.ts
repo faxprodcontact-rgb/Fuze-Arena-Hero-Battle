@@ -1,7 +1,7 @@
 // Base commune des scènes de combat (combat, accueil, aperçu d'une compétence) : le décor animé du clan, les
 // personnages animés (planches vectorielles) et leurs coups (hd-fight.ts), les chiffres, les barres de vie.
 import { sfx, spellSound } from './audio';
-import type { Son } from './sons';
+import type { Groupe, Son } from './sons';
 import { EVEN } from './hd-tempo';
 import Phaser from 'phaser';
 import type { Battle } from '../core/battle/engine';
@@ -608,7 +608,7 @@ export abstract class FightScene extends Phaser.Scene {
   }
 
   /** Un son de combat (audio.ts), sauf dans un combat silencieux (accueil). */
-  protected playSfx(name: Son | null, volume = 1) {
+  protected playSfx(name: Son | Groupe | null, volume = 1) {
     if (name && !this.quiet) sfx(name, volume);
   }
 
@@ -667,8 +667,9 @@ export abstract class FightScene extends Phaser.Scene {
       this.tweens.add({ targets: name, y: name.y - 30, alpha: 0, delay: 650 / speed, duration: 450 / speed, onComplete: () => name.destroy() });
     }
     const genre = src.hd.ch.anims[which].genre;
-    this.playSfx(which === 'speciale' ? spellSound(src.unit.element) : genre === 'melee' ? 'swing' : genre === 'tir' ? 'shoot' : 'cast',
-      which === 'speciale' ? 1 : 0.8);
+    // le sort spécial sonne toujours ; le geste d'une attaque de base une fois sur deux (29/11 : sinon c'est un mitraillage)
+    if (which === 'speciale') this.playSfx(spellSound(src.unit.element));
+    else if (Math.random() < 0.5) this.playSfx(genre === 'melee' ? 'swing' : genre === 'tir' ? 'shoot' : 'cast', 0.8);
     const ms = hdStrike(this, this.hdHost, src, which, hits, speed, skill);
     // une frappe qui soigne aussi son équipe (hors sort d'équipe, qui les montre lui-même) : soins et boucliers au coup
     if (src.hd.ch.anims[which].genre !== 'equipe') {
