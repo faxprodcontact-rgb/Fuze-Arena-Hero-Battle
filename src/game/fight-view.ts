@@ -239,6 +239,13 @@ export abstract class FightScene extends Phaser.Scene {
   }
 
   protected clearViews(side?: 'hero' | 'enemy') {
+    if (!side) {
+      // nouveau combat (accueil) : plus rien en route
+      this.lanes.clear();
+      this.hitBy.clear();
+      this.queue.length = 0;
+      this.strikesEnd = 0;
+    }
     for (const [id, v] of this.views) {
       if (side && v.unit.side !== side) continue;
       this.views.delete(id);
@@ -347,17 +354,30 @@ export abstract class FightScene extends Phaser.Scene {
   private queue: { e: BattleEvent; speed: number }[] = [];
   private busy = 0;
   private stepAcc = 0;
+  /**
+   * Tous en même temps (29/11, demande du propriétaire : « les combats ne doivent pas dépasser 20 secondes ») : les
+   * règles avancent sans s'arrêter, et chaque combattant joue ses coups de son côté, l'un après l'autre (sa « file »).
+   * Faux = l'ancien « chacun son tour » (v0.23.0) : les règles s'arrêtent pendant chaque coup.
+   */
+  protected together = true;
+  /** Par combattant : quand il a fini son coup en cours, et ses coups qui attendent. */
+  private lanes = new Map<string, { free: number; wait: { e: BattleEvent; speed: number }[] }>();
+  /** Par combattant : un coup qui le vise est en route jusqu'à ce moment (sa barre attend le coup, sans suivre les règles). */
+  private hitBy = new Map<string, number>();
+  /** Fin du dernier coup lancé : une nouvelle vague, un duel ou la fin attendent qu'il soit joué. */
+  private strikesEnd = 0;
 
   /**
-   * Fait avancer le combat un coup à la fois : on joue le coup suivant de la file, on attend qu'il soit fini, et
-   * quand la file est vide les règles avancent jusqu'au prochain coup. Les coups calculés au même instant passent
-   * donc l'un après l'autre, héros comme ennemis.
+   * Fait avancer le combat. Tous ensemble (`together`) : les règles avancent au rythme du temps, chaque coup est joué
+   * dès qu'il est décidé (ou dès que son auteur a fini le précédent) ; une vague, un duel ou la fin attendent que les
+   * coups en route soient joués. Chacun son tour : un coup à la fois, les règles en pause pendant chaque coup.
    */
   protected advance(delta: number, speed: number) {
     if (this.busy > 0) {
       this.busy -= delta;
       return;
     }
+    if (this.together) return this.advanceTogether(delta, speed);
     while (this.queue.length) {
       const q = this.queue.shift()!;
       this.turnMs = undefined;
@@ -383,6 +403,89 @@ export abstract class FightScene extends Phaser.Scene {
         this.stepAcc = 0;
         break;
       }
+    }
+  }
+
+  /** Les coups qui changent tout le terrain (vague, duel, fin) : on attend que les coups en route soient joués. */
+  private static readonly HOLD = new Set(['wave', 'end', 'duel']);
+
+  private advanceTogether(delta: number, speed: number) {
+    const now = this.time.now;
+    this.playLanes(now);
+    if (this.queue.length) {
+      // une vague, un duel ou la fin attend : les coups en route d'abord
+      if (now < this.strikesEnd || [...this.lanes.values()].some((l) => l.wait.length)) return;
+      while (this.queue.length) {
+        const q = this.queue.shift()!;
+        this.turnMs = undefined;
+        this.handle([q.e], q.speed);
+        if (q.e.type === 'wave' || q.e.type === ('duel' as string)) {
+          this.busy = this.turnMs ?? TURN_MS.wave / q.speed;
+          this.lanes.clear();
+          this.hitBy.clear();
+          return;
+        }
+      }
+      return;
+    }
+    // les barres de vie rattrapent les règles (brûlures, etc.), sauf celles qu'un coup en route va toucher
+    for (const [id, v] of this.views) if (now >= (this.hitBy.get(id) ?? 0)) v.hp = v.unit.hp;
+    this.stepAcc = Math.min(this.stepAcc + delta * speed, 1000);
+    while (this.stepAcc >= TICK_MS && !this.battle.over) {
+      this.stepAcc -= TICK_MS;
+      const events = this.battle.step();
+      const cut = events.findIndex((e) => FightScene.HOLD.has(e.type));
+      this.handle(cut < 0 ? events : events.slice(0, cut), speed);
+      if (cut >= 0) {
+        for (const e of events.slice(cut)) this.queue.push({ e, speed });
+        this.stepAcc = 0;
+        break;
+      }
+    }
+  }
+
+  /** Tous ensemble : il tombe quand les coups qui le visent sont joués (au plus 2,5 s après sa mort dans les règles). */
+  private killLater(v: View, tries = 0) {
+    if (v.dying || v.unit.hp > 0) return;
+    const id = v.unit.id;
+    const coming = (this.hitBy.get(id) ?? 0) > this.time.now || [...this.lanes.values()].some((l) => l.wait.some((q) => {
+      const e = q.e as Extract<BattleEvent, { type: 'attack' | 'skill' }>;
+      return e.type === 'attack' ? e.hit.target === id : e.hits.some((h) => h.target === id);
+    }));
+    if (coming && tries < 30) this.time.delayedCall(80, () => this.killLater(v, tries + 1));
+    else this.kill(v);
+  }
+
+  /** Un coup (attaque ou spéciale) : joué tout de suite si son auteur est libre, sinon après ses coups en attente. */
+  private strike(e: Extract<BattleEvent, { type: 'attack' | 'skill' }>, speed: number) {
+    const lane = this.lanes.get(e.source) ?? { free: 0, wait: [] };
+    this.lanes.set(e.source, lane);
+    lane.wait.push({ e, speed });
+    this.playLanes(this.time.now);
+  }
+
+  private playLanes(now: number) {
+    for (const [id, lane] of this.lanes) {
+      if (!lane.wait.length || now < lane.free) continue;
+      const q = lane.wait.shift()!;
+      const e = q.e as Extract<BattleEvent, { type: 'attack' | 'skill' }>;
+      const src = this.views.get(id);
+      // il prend du retard (deux coups décidés de suite, une spéciale longue) : il joue plus vite pour suivre les règles
+      let sp = q.speed * (lane.wait.length ? 1.6 : 1);
+      if (src && e.type === 'attack' && !lane.wait.length) {
+        const next = (src.unit.cooldown * TICK_MS) / q.speed;
+        sp = q.speed * Math.min(1.6, Math.max(1, 1150 / q.speed / Math.max(1, next)));
+      }
+      const hits = e.type === 'attack' ? [e.hit] : e.hits;
+      this.turnMs = undefined;
+      if (src?.dying || !src) hits.forEach((h) => this.showHit(h, e.type === 'skill'));
+      else if (e.type === 'attack') {
+        if (!this.hdStrike(e.source, 'attaque', hits, sp)) this.showHit(e.hit, false);
+      } else if (!this.hdStrike(e.source, 'speciale', hits, sp, e.skill)) hits.forEach((h) => this.showHit(h, true));
+      const ms = this.turnMs ?? 0;
+      lane.free = now + Math.max(0, ms - 120 / sp);
+      this.strikesEnd = Math.max(this.strikesEnd, now + ms);
+      for (const h of hits) this.hitBy.set(h.target, Math.max(this.hitBy.get(h.target) ?? 0, now + ms));
     }
   }
 
@@ -438,10 +541,12 @@ export abstract class FightScene extends Phaser.Scene {
     for (const e of events) {
       switch (e.type) {
         case 'attack':
-          if (!this.hdStrike(e.source, 'attaque', [e.hit], speed)) this.showHit(e.hit, false);
+          if (this.together) this.strike(e, speed);
+          else if (!this.hdStrike(e.source, 'attaque', [e.hit], speed)) this.showHit(e.hit, false);
           break;
         case 'skill':
-          if (!this.hdStrike(e.source, 'speciale', e.hits, speed, e.skill)) e.hits.forEach((h) => this.showHit(h, true));
+          if (this.together) this.strike(e, speed);
+          else if (!this.hdStrike(e.source, 'speciale', e.hits, speed, e.skill)) e.hits.forEach((h) => this.showHit(h, true));
           break;
         case 'passive':
           this.time.delayedCall(250 / speed, () => e.hits.forEach((h) => this.showHit(h, false)));
@@ -452,7 +557,9 @@ export abstract class FightScene extends Phaser.Scene {
         case 'death': {
           const v = this.views.get(e.unit);
           if (v) {
-            if (!v.dying) this.kill(v);
+            // tous ensemble : il tombe quand le coup qui le tue arrive à l'écran (showHit), au plus tard à la fin des coups en route
+            if (this.together) this.killLater(v);
+            else if (!v.dying) this.kill(v);
             this.onDeath(v.unit);
           }
           break;
@@ -479,8 +586,12 @@ export abstract class FightScene extends Phaser.Scene {
 
   /** Le coup porte : la cible est repoussée, s'écrase un instant puis reprend sa forme. */
   private recoil(v: View, dir: number, px: number, t: number) {
-    v.body.x = v.homeX + dir * px;
-    this.tweens.add({ targets: v.body, x: v.homeX, duration: 170 * t, ease: 'Quad.easeOut' });
+    // tous ensemble : il est peut-être en train de frapper (parti vers sa cible) : il ne recule pas, il se tasse seulement
+    const striking = this.time.now < (this.lanes.get(v.unit.id)?.free ?? 0);
+    if (!striking) {
+      v.body.x = v.homeX + dir * px;
+      this.tweens.add({ targets: v.body, x: v.homeX, duration: 170 * t, ease: 'Quad.easeOut' });
+    }
     if (v.dying) return;
     v.sprite.setScale(v.sx, v.sy);
     this.tweens.add({ targets: v.sprite, scaleX: v.sx * 0.9, scaleY: v.sy * 1.06, duration: 50 * t, yoyo: true });

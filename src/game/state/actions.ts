@@ -1756,6 +1756,15 @@ export function tutorialGift(): Gain | null {
   });
 }
 
+/** Tutoriel, étape du coffre : 2 h de butin d'avance (une seule fois), pour que le premier coffre ne soit pas vide. */
+export function primeTutorialLoot(): void {
+  update((s) => {
+    if (s.tutorialLoot) return;
+    s.tutorialLoot = true;
+    s.campaign.idleFrom = Math.min(s.campaign.idleFrom, now() - 2 * 3.6e6);
+  });
+}
+
 export function setTutorial(step: number): void {
   update((s) => void (s.tutorial = step));
 }

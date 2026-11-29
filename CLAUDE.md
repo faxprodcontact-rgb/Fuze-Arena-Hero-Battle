@@ -36,7 +36,8 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
   Effets dans `src/core/battle/`, textes par `src/game/describe.ts`, équipements dans `src/core/data/items.ts`. Courrier :
   `src/core/data/mail.ts` (un `id` unique, jamais réutilisé ; `personal` = cadeau rangé dans la sauvegarde). Tutoriel :
   `src/game/ui/tutorial.tsx` (il vise les éléments par sélecteurs CSS ; depuis le 28/11 on commence SANS héros : premier
-  tirage au hasard, combat, coffre, niveau +1, cadeau de 10 invocations `tutorialGift`, tirage ×10, section ; le 7e jour de
+  tirage au hasard, combat, coffre, niveau +1, cadeau de 10 invocations `tutorialGift`, tirage ×10, section ; refait le 29/11 :
+  bulle du hibou + main à CHAQUE demande, tout le reste bloqué, impossible à passer, reprise `lost` ; le 7e jour de
   connexion donne un Légendaire AU CHOIX, `LegendPickModal` de `screens/login.tsx`).
 - **Tout le jeu est en VECTORIEL** (v0.65.0, 27/11 : le pixel art HD et ses chaînes sont supprimés, plus de drapeau
   `?vecto`). Outils, tous dans `refonte-graphique/ui-moderne/` :
@@ -84,7 +85,9 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
 - Interface : polices **Lilita One** (titres, chiffres) et **Fredoka** (textes), `font-synthesis: none`, jamais
   `fontStyle: 'bold'` dans Phaser. Composants communs : `ui/kit.tsx` (`HeroCard` = le héros en entier, `CardFigure`),
   `ui/chrome.tsx` (`ChromeDefs` posé une fois, jamais caché ; `BarArt` toujours **dernier enfant** de sa barre).
-  **Toutes les fenêtres s'ouvrent au milieu de l'écran.** Combat plein écran, interface qui flotte dessus (pause, pilules,
+  **Toutes les fenêtres s'ouvrent au milieu de l'écran.** Combats : **tous les coups en même temps** depuis la v0.77.0
+  (`together` de `fight-view.ts`, plus de « chacun son tour ») et un combat long montré plus vite (`fight-tempo.ts` : ~20 s
+  au plus à l'écran, règles inchangées). Combat plein écran, interface qui flotte dessus (pause, pilules,
   AUTO/vitesse ronds, cartes des héros) : `hud-art.tsx` + `battle-scene.ts`. Tirage : `sections/summon-reveal.tsx` (le héros sort du portail, plus de cartes).
 - **Connexion Google / Apple** (26/11) : étape « Bienvenue » avant le nom (`NameScreen`), ligne du compte dans les
   Réglages, invité par défaut (champ `auth` de la sauvegarde) ; tout passe par `src/game/auth.ts` (éteint tant que

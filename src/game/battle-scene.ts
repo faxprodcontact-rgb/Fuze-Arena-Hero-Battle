@@ -6,7 +6,8 @@
 // (portrait, nom, vie, énergie ; toucher une carte qui luit = l'attaque spéciale) sur un fondu doux.
 import Phaser from 'phaser';
 import { Battle } from '../core/battle/engine';
-import { ENERGY_MAX, TICK_MS, type Slot, type Unit } from '../core/battle/types';
+import { ENERGY_MAX, TICK_MS, TICKS_PER_SECOND, type Slot, type Unit } from '../core/battle/types';
+import { displayTempo } from './fight-tempo';
 import { heroDef, isHero } from '../core/data/heroes';
 import { C, FONT, FightScene, W, applyTheme } from './fight-view';
 import { CARD, GLOW_PAD, HUD_RES, ROUND, ROUND_LIP, WIDE, cardRimPoint, hudText, loadHudArt, pillKey, type HudTone } from './hud-art';
@@ -47,6 +48,8 @@ export interface BattleSceneData {
 }
 
 export class BattleScene extends FightScene {
+  /** Un combat long est montré plus vite (fight-tempo.ts) ; 1 = tel quel. */
+  private tempo = 1;
   private req!: BattleRequest;
   private done!: (r: BattleResult) => void;
   private portraits: Portrait[] = [];
@@ -158,6 +161,10 @@ export class BattleScene extends FightScene {
   create() {
     applyTheme();
     this.battle = new Battle({ heroes: this.req.heroes, waves: this.req.waves, seed: this.req.seed, auto: getState().auto });
+    // la durée à l'écran (fight-tempo.ts) : le même combat, joué d'avance en automatique, sans rien afficher
+    const rehearsal = new Battle({ heroes: this.req.heroes, waves: this.req.waves, seed: this.req.seed, auto: true });
+    while (!rehearsal.over) rehearsal.step();
+    this.tempo = displayTempo(rehearsal.tick / TICKS_PER_SECOND);
     const H = this.scale.height;
     const { groundTop, bottom } = this.arenaBox();
     this.groundTop = groundTop;
@@ -278,7 +285,7 @@ export class BattleScene extends FightScene {
 
   update(_time: number, delta: number) {
     if (this.ended || this.paused) return;
-    this.advance(delta, getState().speed);
+    this.advance(delta, getState().speed * this.tempo);
     this.syncUnits();
     this.syncCards();
     if (this.damageLabel) this.damageLabel.setText(this.damage().toLocaleString('fr-FR'));

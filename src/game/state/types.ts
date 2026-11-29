@@ -159,6 +159,8 @@ export interface PlayerState {
   tutorial?: number;
   /** Le cadeau de la fin du tutoriel (10 invocations) a été donné. */
   tutorialGift?: boolean;
+  /** Le butin d'avance du coffre du tutoriel a été donné. */
+  tutorialLoot?: boolean;
   /** Courrier : messages reçus (id → date d'arrivée), lus, cadeaux récupérés, et cadeaux propres à ce joueur (id → cadeau). */
   mail?: { got: Record<string, number>; read: string[]; claimed: string[]; personal?: Record<string, Reward> };
   /** Calendrier de connexion : dernier jour coché et nombre de jours cochés. */

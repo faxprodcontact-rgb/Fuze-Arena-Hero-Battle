@@ -20,6 +20,8 @@ interface SkillData {
 }
 
 export class SkillScene extends FightScene {
+  // l'aperçu d'une spéciale (fiche du héros) : un coup à la fois, comme avant
+  protected together = false;
   private hero!: UnitInit;
   private wait = 600;
 

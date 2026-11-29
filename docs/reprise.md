@@ -2,7 +2,11 @@
 
 À lire en premier dans une nouvelle conversation (avec `CLAUDE.md`). Détail de chaque version : `docs/journal.md`.
 
-## Version en ligne : v0.76.0
+## Version en ligne : v0.77.0
+
+- **v0.77.0** (29/11, travail de nuit demandé par le propriétaire) : combats bien plus courts (tous les coups en même
+  temps, combats longs montrés plus vite, même difficulté) et tutoriel refait (bulle + main à chaque étape, tout le reste
+  bloqué, impossible à passer). Détail : `docs/journal.md`, ligne v0.77.0. À faire vérifier par le propriétaire.
 
 - Site de test : https://faxprodcontact-rgb.github.io/Fuze-Arena-Hero-Battle/ (branche `claude/nifty-cori-j7efrw`).
 - Copie claude.ai : https://claude.ai/artifact/EigGhykFPgfeb7L1UoYfDX (version 108 = v0.76.0).

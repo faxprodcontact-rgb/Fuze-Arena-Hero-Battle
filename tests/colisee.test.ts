@@ -142,6 +142,8 @@ describe('Colisée : la semaine du joueur', () => {
   }
 
   it('combats du jour, achats, et récompense de la semaine avec montée', () => {
+    // le test commence un mercredi (un dimanche, son « lendemain » ouvrirait déjà une nouvelle semaine)
+    shiftDays((3 - new Date(Date.now() + getState().timeShift).getDay() + 7) % 7);
     update((s) => {
       s.campaign.cleared = 400;
       s.name = 'Moi';
