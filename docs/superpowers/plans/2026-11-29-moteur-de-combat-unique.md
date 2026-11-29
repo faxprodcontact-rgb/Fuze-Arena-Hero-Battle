@@ -130,3 +130,22 @@ Fait en v0.82.0. Chaque écart avec le plan ci-dessus, avec ce qu'il coûterait 
 Petits points laissés : une fenêtre mesurée pendant son animation d'ouverture (échelle 0,9) montre l'aperçu 10 % plus
 petit jusqu'au contrôle de taille suivant (0,5 s) ; entre deux écrans, le jeu endormi garde son contexte WebGL et jusqu'à
 64 Mo de dessins retirables (voulu, à surveiller sur un vieil iPhone).
+
+## Relecture indépendante (29/11 au soir) et corrections (v0.83.0)
+
+Relecteur indépendant : 0 critique, 2 importants, 2 mineurs ; les cinq points de « Review Focus » tiennent.
+
+1. **Corrigé** : les dessins d'un écran qui n'avait rien de nouveau à charger (retour à l'accueil…) n'étaient jamais notés
+   (la scène se crée pendant son démarrage, avant l'écoute CREATE) : la scène est maintenant ajoutée sans démarrer, écoutée,
+   puis démarrée.
+2. **Corrigé** : une erreur pendant une image Phaser laissait le jeu partagé figé pour toujours (`isProcessing` resté vrai,
+   boucle morte qui se croit en marche) : à chaque écran, hors d'une image, `isProcessing` est remis à faux et la boucle
+   relancée (endormie puis réveillée).
+3. **Corrigé** (mineur) : l'arrêt est toujours fait plus tard (il venait parfois d'un toucher, Pause → Quitter, en plein
+   traitement par Phaser).
+4. **Corrigé** (mineur) : le cœur du jeu partagé est sorti dans `src/game/stage-core.ts`, sans Phaser, et testé avec un
+   faux jeu (`tests/moteur-unique.test.ts`, bloc « jeu partagé ») ; `stage.ts` garde la toile et la création du jeu.
+5. Laissés : si iOS ne rend jamais le contexte WebGL, les écrans restent vides jusqu'à la relance (on pourrait recréer le
+   jeu quand `renderer.contextLost` reste vrai) ; plafond de 64 Mo à régler (un décor décodé pèse 22 à 25 Mo, un écran
+   40 à 60 Mo : peu de dessins restent d'un écran à l'autre) ; Phaser garde son propre lecteur de sons inutilisé
+   (`audio: { noAudio: true }` l'enlèverait).

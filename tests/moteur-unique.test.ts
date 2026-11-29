@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { TEXTURE_BUDGET, isEvictable, needImage, noteTextures, toEvict, type TexInfo } from '../src/game/texture-budget';
 import { Turns } from '../src/game/turns';
+import { StageCore, type GameLike, type SceneLike } from '../src/game/stage-core';
 
 const MB = 1024 * 1024;
 
@@ -108,5 +109,100 @@ describe('dessins de la scène affichée', () => {
     expect(g.loaded).toEqual(['hd-s1', 'tete-s1', 'hd-s2']);
     expect(noteTextures(s2)).toEqual(['hd-s1']);
     expect([...g.tex.keys()].sort()).toEqual(['hd-s2', 'icons', 'tete-s1']);
+  });
+});
+
+describe('jeu partagé (stage-core.ts, revue du 29/11)', () => {
+  // un faux jeu Phaser : une scène qui n'a rien à charger se crée tout de suite au démarrage (comme Phaser)
+  function fakeGame(running = true) {
+    const ready: (() => void)[] = [];
+    const scenes = new Map<string, SceneLike & { created: (() => void)[] }>();
+    const log: string[] = [];
+    const g: GameLike & { log: string[]; scenes: typeof scenes; fireReady: () => void } = {
+      log,
+      scenes,
+      isRunning: running,
+      events: { once: (_e: string, fn: () => void) => ready.push(fn) },
+      fireReady: () => { g.isRunning = true; ready.splice(0).forEach((f) => f()); },
+      scene: {
+        isProcessing: false,
+        add(key: string, _cls: unknown, autoStart?: boolean) {
+          if (scenes.has(key)) throw new Error('duplicate key ' + key);
+          const created: (() => void)[] = [];
+          const sc = { sys: { settings: { key } }, events: { once: (_e: string, fn: () => void) => created.push(fn) }, created };
+          scenes.set(key, sc);
+          log.push('add ' + key);
+          if (autoStart) g.scene.start(key);
+          return sc;
+        },
+        start(key: string) { log.push('start ' + key); scenes.get(key)!.created.splice(0).forEach((f) => f()); },
+        stop(key: string) { log.push('stop ' + key); },
+        remove(key: string) { log.push('remove ' + key); scenes.delete(key); },
+        getScenes: () => [...scenes.values()],
+      },
+      loop: { sleep: () => void log.push('sleep'), wake: () => void log.push('wake') },
+    };
+    return g;
+  }
+  function setup() {
+    const queue: (() => void)[] = [];
+    const noted: string[] = [];
+    const core = new StageCore((sc) => noted.push(sc.sys.settings.key), (fn) => queue.push(fn));
+    const flush = () => { while (queue.length) queue.shift()!(); };
+    return { core, noted, flush };
+  }
+
+  it('les dessins sont notés même quand la scène se crée tout de suite (rien de nouveau à charger)', () => {
+    const { core, noted, flush } = setup();
+    const g = fakeGame();
+    core.run(g, 'idle', class {}, {});
+    flush();
+    expect(noted).toEqual(['idle']);
+  });
+
+  it('l’arrêt tardif d’un ancien écran ne touche pas le nouveau', () => {
+    const { core, flush } = setup();
+    const g = fakeGame();
+    const stopIdle = core.run(g, 'idle', class {}, {});
+    core.run(g, 'skill', class {}, {});
+    stopIdle();
+    flush();
+    expect([...g.scenes.keys()]).toEqual(['skill']);
+    expect(g.log.at(-1)).not.toBe('sleep');
+  });
+
+  it('un écran arrêté avant que le jeu soit prêt ne démarre jamais', () => {
+    const { core, flush } = setup();
+    const g = fakeGame(false);
+    const stop = core.run(g, 'battle', class {}, {});
+    stop();
+    g.fireReady();
+    flush();
+    expect(g.scenes.size).toBe(0);
+  });
+
+  it('après une erreur pendant une image (image jamais finie, boucle morte), le prochain écran repart', () => {
+    const { core, flush } = setup();
+    const g = fakeGame();
+    g.scene.isProcessing = true; // resté vrai : Phaser n'a pas fini son image
+    core.run(g, 'idle', class {}, {});
+    flush();
+    expect(g.scene.isProcessing).toBe(false);
+    expect([...g.scenes.keys()]).toEqual(['idle']);
+    const i = g.log.lastIndexOf('wake');
+    expect(i).toBeGreaterThan(0);
+    expect(g.log[i - 1]).toBe('sleep'); // la boucle est relancée (endormie puis réveillée)
+  });
+
+  it('l’arrêt n’est jamais immédiat (il vient souvent d’un toucher ou d’une image de la scène elle-même)', () => {
+    const { core, flush } = setup();
+    const g = fakeGame();
+    const stop = core.run(g, 'battle', class {}, {});
+    flush();
+    stop();
+    expect(g.scenes.has('battle')).toBe(true);
+    flush();
+    expect(g.scenes.has('battle')).toBe(false);
+    expect(g.log.at(-1)).toBe('sleep');
   });
 });

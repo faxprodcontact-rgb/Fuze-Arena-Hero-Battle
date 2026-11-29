@@ -7,10 +7,12 @@
 // - l'arrêt tardif d'un ancien écran ne touche jamais le nouveau (tours de parole, turns.ts) ;
 // - les dessins restent en mémoire d'un écran à l'autre, sous un plafond (texture-budget.ts, appliqué quand la scène est
 //   prête : elle ne perd jamais les siens).
+// Le cœur (tours, scène neuve, arrêt, relance après une erreur) est dans stage-core.ts, testé sans Phaser ; ici : la
+// création du jeu et sa toile (cadre, taille).
 import Phaser from 'phaser';
 import { W } from './fight-view';
+import { StageCore, type GameLike } from './stage-core';
 import { noteTextures } from './texture-budget';
-import { Turns } from './turns';
 
 export type SceneKey = 'idle' | 'battle' | 'coliseum' | 'skill';
 
@@ -24,7 +26,6 @@ export interface Frame {
 }
 
 let game: Phaser.Game | undefined;
-const turns = new Turns();
 
 const scaleMode = (f: Frame) => (f.mode === 'fit' ? Phaser.Scale.FIT : Phaser.Scale.ENVELOP);
 const centerMode = (f: Frame) => (f.center === 'h' ? Phaser.Scale.CENTER_HORIZONTALLY : Phaser.Scale.CENTER_BOTH);
@@ -56,46 +57,14 @@ function place(g: Phaser.Game, f: Frame): void {
   else s.refresh();
 }
 
-/** Phaser n'accepte d'ajouter ou de retirer une scène qu'en dehors de son image en cours, et une fois prêt. */
-function whenFree(g: Phaser.Game, fn: () => void): void {
-  if (!g.isRunning) g.events.once(Phaser.Core.Events.READY, () => setTimeout(fn, 0));
-  else if (g.scene.isProcessing) setTimeout(fn, 0);
-  else fn();
-}
-
-/** Arrête et retire toutes les scènes (leurs objets sont libérés ; les dessins restent dans le jeu). */
-function clear(g: Phaser.Game): void {
-  for (const sc of [...g.scene.getScenes(false)]) {
-    const key = sc.sys.settings.key;
-    g.scene.stop(key);
-    g.scene.remove(key);
-  }
-}
+const core = new StageCore((sc) => noteTextures(sc as unknown as Phaser.Scene));
 
 /** Affiche une scène dans le cadre. Renvoie la fonction qui l'arrête (sans effet si un autre écran a pris la main). */
 export function show(frame: Frame, key: SceneKey, scene: new (...args: never[]) => Phaser.Scene, data: object): () => void {
-  const id = turns.begin();
   if (game) place(game, frame);
   else game = create(frame);
   // pour les contrôles en local seulement (simulations/mesure-combat.mjs) ; absent du jeu publié
   if (import.meta.env.DEV) (globalThis as { __game?: unknown }).__game = game;
-  const g = game;
-  whenFree(g, () => {
-    if (!turns.isCurrent(id)) return;
-    clear(g);
-    // une scène neuve à chaque fois : rien ne reste du combat d'avant (hors d'une image, retirer puis remettre la même
-    // clé est immédiat ; la clé est celle que la scène se donne, voir son constructeur)
-    const sc = g.scene.add(key, scene, true, data);
-    sc?.events.once(Phaser.Scenes.Events.CREATE, () => noteTextures(sc));
-    g.loop.wake();
-  });
-  return () => {
-    if (!turns.isCurrent(id)) return;
-    turns.end(id);
-    whenFree(g, () => {
-      if (!turns.none()) return; // un autre écran a pris la main entre-temps
-      clear(g);
-      g.loop.sleep();
-    });
-  };
+  const g: GameLike = game;
+  return core.run(g, key, scene, data);
 }
