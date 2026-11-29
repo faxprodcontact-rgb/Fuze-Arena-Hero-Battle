@@ -101,3 +101,32 @@ surveillée par un plafond.
 - [ ] **Step 3:** Mémoire : après 4 combats, la somme des dessins retirables ≤ 64 Mo + ceux de l'écran affiché.
 - [ ] **Step 4:** Contexte perdu : `gl.getExtension('WEBGL_lose_context').loseContext()` puis `restoreContext()` 1 s plus tard → l'accueil se redessine.
 - [ ] **Step 5:** Publier seulement si le propriétaire le demande (règle : site de test seulement, jamais TestFlight ni Android avant l'acceptation de la première version).
+
+## Décisions prises pendant la réalisation (29/11)
+
+Fait en v0.82.0. Chaque écart avec le plan ci-dessus, avec ce qu'il coûterait s'il était faux :
+
+1. Le plafond ne compte que les dessins retirables (pas les pictos ni les boutons), comme le dit le contrôle de la tâche 4.
+2. `Turns` est dans `src/game/turns.ts` (pur) : `stage.ts` charge Phaser, qui ne se charge pas dans les tests.
+3. `Turns` a aussi `end(id)` et `none()` : l'arrêt d'un écran ferme son tour, un lancement encore en attente (jeu pas prêt)
+   ne démarre plus après son arrêt.
+4. `needImage(scene, clé, adresse)` et `noteTextures(scene)` sont dans `texture-budget.ts` au lieu de
+   `FightScene.textureKeys()` : la liste prévue (`hd-` + `vxf-`) oubliait les têtes, faces et effets dont le combat affiché
+   se sert ; les relever au chargement est complet, sans boucle d'import, et testable. `show` appelle `noteTextures` à
+   l'événement CREATE de la scène.
+5. Une scène NEUVE à chaque écran (Phaser réutilise l'instance avec `scene.start` : champs non remis à zéro, nouvelles
+   données ignorées pendant le chargement). Pas de clé unique : Phaser prend la clé du constructeur ; retirer puis remettre
+   la même clé est immédiat hors d'une image (`whenFree`).
+6. L'arrêt rendu par `show` retire aussi la scène et attend d'être hors d'une image (il vient souvent du `done` d'un
+   combat, appelé en pleine image).
+7. Le fond `#150f36` des combats est posé dans `init()` (visible pendant le chargement).
+8. Contrôle : « quitter un combat avant la fin de son chargement » non reproduit en vrai (le bouton Quitter n'existe que
+   dans le combat chargé) ; vérifié dans le code de Phaser (le chargeur d'une scène retirée ignore les fichiers qui
+   arrivent ensuite). Le navigateur intégré étant caché (environ une image par seconde), les combats 2 et 3 ont été quittés
+   par Pause → Quitter.
+9. Relecture finale faite par l'auteur seul (règle d'économie alors en vigueur) ; relecteur indépendant lancé le 29/11 au
+   soir, résultats dans `docs/reprise.md`.
+
+Petits points laissés : une fenêtre mesurée pendant son animation d'ouverture (échelle 0,9) montre l'aperçu 10 % plus
+petit jusqu'au contrôle de taille suivant (0,5 s) ; entre deux écrans, le jeu endormi garde son contexte WebGL et jusqu'à
+64 Mo de dessins retirables (voulu, à surveiller sur un vieil iPhone).

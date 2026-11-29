@@ -77,6 +77,8 @@ export function show(frame: Frame, key: SceneKey, scene: new (...args: never[]) 
   const id = turns.begin();
   if (game) place(game, frame);
   else game = create(frame);
+  // pour les contrôles en local seulement (simulations/mesure-combat.mjs) ; absent du jeu publié
+  if (import.meta.env.DEV) (globalThis as { __game?: unknown }).__game = game;
   const g = game;
   whenFree(g, () => {
     if (!turns.isCurrent(id)) return;

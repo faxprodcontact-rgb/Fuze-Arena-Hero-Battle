@@ -13,3 +13,6 @@ refonte-graphique/*-vis*.png
 # images intermédiaires des animations vectorielles (refaites par anim.py)
 refonte-graphique/ui-moderne/heros/*/_images/
 *.whl
+
+# partie d'essai des contrôles (simulations/partie-essai.ts)
+public/_save-test.json

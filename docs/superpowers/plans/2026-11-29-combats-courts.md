@@ -59,3 +59,16 @@
 - [ ] **Step 1:** même combat (campagne 14-2, partie de 10 jours) joué jusqu'au bout avant (v0.82.0) et après : durée à l'écran, nombre de gestes d'attaque, coups regroupés ; résultat identique (victoire/défaite, dégâts).
 - [ ] **Step 2:** aucun message d'erreur ; un coup regroupé vu à l'écran (chiffre en grand).
 - [ ] **Step 3:** note dans `docs/journal.md`. Publier seulement si le propriétaire le demande.
+
+## Décisions prises pendant la réalisation (29/11)
+
+Fait en v0.83.0. Mesure : `simulations/mesure-combat.mjs` (voir `docs/methodes.md`).
+
+1. Pas de test unitaire pour le branchement dans `fight-view.ts` (scène Phaser) : vérifié par la mesure dans le vrai jeu.
+2. Les règles revérifient le retard à chaque tour de leur boucle (`lagging()` dans le `while`), pas seulement une fois par
+   image.
+3. **Une spéciale seule en file n'arrête plus les règles** (`holdsRules` de `merge-hits.ts` ; le plan disait le
+   contraire). Mesure : avec le seul regroupement, 27,7 s au lieu de 33,0 s (4 regroupements seulement) ; 11 s d'attente
+   venaient d'une spéciale décidée pendant le geste d'avant du même combattant. Avec la règle : 22,7 s (−31 %). Les règles
+   attendent toujours dès 2 coups en file ou une attaque qui en montre déjà 2 : jamais 3 gestes d'affilée en retard. Si
+   c'était faux : une spéciale peut partir jusqu'à environ 1 s après sa décision (barres et chutes attendent le coup).

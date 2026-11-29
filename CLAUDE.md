@@ -9,7 +9,10 @@ Google Play. Le propriétaire n'est pas développeur : lui répondre en françai
 
 ## Où en est le projet
 
-**Reprise après la longue conversation du 27-28/11 : lire `docs/reprise.md`** (état, serveur, connexion, rappels, suite).
+**Reprise : lire `docs/reprise.md`** (état, décisions du propriétaire, reste à faire, serveur, rappels), puis
+**`docs/methodes.md`** (le propriétaire, ses outils, vérifier et mesurer dans le vrai jeu, publier en détail, leçons
+Phaser). Revue du 29/11 en texte : `docs/revue-2026-11-29.md` ; copie de lecture du cahier (en retard sur le jeu) :
+`docs/cahier-copie-2026-11-29.md`. Branche de travail : `claude/nifty-cori-j7efrw` (`main` ne porte que les workflows).
 
 Le journal détaillé de chaque version (décisions, leçons, outils de contrôle) est dans `docs/journal.md` : y chercher
 une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
