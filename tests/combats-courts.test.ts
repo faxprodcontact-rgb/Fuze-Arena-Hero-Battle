@@ -2,7 +2,7 @@
 // ses deux attaques de base en attente sont montrées en UN seul geste avec la somme des dégâts (merge-hits.ts).
 import { describe, expect, it } from 'vitest';
 import type { BattleEvent, Hit } from '../src/core/battle/types';
-import { MERGE_MAX, absorb, canAbsorb, mergeHit, type Pending } from '../src/game/merge-hits';
+import { MERGE_MAX, absorb, canAbsorb, holdsRules, mergeHit, type Pending } from '../src/game/merge-hits';
 
 const attack = (source: string, hit: Partial<Hit> & { target: string }): BattleEvent => ({
   type: 'attack',
@@ -66,5 +66,21 @@ describe('regroupement des attaques', () => {
     absorb(p, attack('h1', { target: 'm1', amount: 50 }));
     expect((first as Extract<BattleEvent, { type: 'attack' }>).hit.amount).toBe(100);
     expect(p.e).not.toBe(first);
+  });
+});
+
+describe('les règles attendent-elles l’écran ?', () => {
+  const skill: BattleEvent = { type: 'skill', source: 'h1', skill: { id: 'x' } as never, hits: [{ target: 'm1', kind: 'damage', amount: 1 }] };
+  it('non : file vide, une attaque seule, une spéciale seule', () => {
+    expect(holdsRules([])).toBe(false);
+    expect(holdsRules([pending(attack('h1', { target: 'm1' }))])).toBe(false);
+    expect(holdsRules([pending(skill)])).toBe(false);
+  });
+  it('oui : une attaque qui en montre déjà deux, ou deux coups en file (jamais 3 coups d’affilée)', () => {
+    const full = pending(attack('h1', { target: 'm1' }));
+    absorb(full, attack('h1', { target: 'm1' }));
+    expect(holdsRules([full])).toBe(true);
+    expect(holdsRules([pending(skill), pending(attack('h1', { target: 'm1' }))])).toBe(true);
+    expect(holdsRules([pending(attack('h1', { target: 'm1' })), pending(attack('h1', { target: 'm2' }))])).toBe(true);
   });
 });

@@ -49,3 +49,16 @@ export function absorb(waiting: Pending, next: BattleEvent): boolean {
   waiting.merged = (waiting.merged ?? 1) + 1;
   return true;
 }
+
+/**
+ * La file d'un combattant oblige-t-elle les règles à attendre l'écran ? Oui dès 2 coups en file, ou une attaque qui en
+ * montre déjà 2 : jamais plus de 2 gestes d'affilée en retard (29/11, le propriétaire : « les personnages tapent 3 fois
+ * d'affilée »). Non pour une attaque seule (la suivante la rejoindra) ni pour une spéciale seule : elle attend presque
+ * toujours la fin du geste d'avant du même combattant, et arrêter les règles pendant ce temps allongeait le combat
+ * (mesure du 29/11 : 11 s d'attente sur 28 s).
+ */
+export function holdsRules(wait: readonly Pending[]): boolean {
+  if (wait.length > 1) return true;
+  const p = wait[0];
+  return !!p && p.e.type === 'attack' && !canAbsorb(p);
+}

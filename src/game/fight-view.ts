@@ -19,7 +19,7 @@ import { battleLook, heroArt, isBigBoss, monsterArtId, type Look } from './look'
 import { HERO_X } from './scenes';
 import { themeColor } from './theme';
 import { artUrl } from './art-url';
-import { absorb, canAbsorb, type Pending } from './merge-hits';
+import { absorb, holdsRules, type Pending } from './merge-hits';
 
 export const W = 720;
 /** La police des combats (la même que les titres des menus) : une seule graisse, ne jamais demander « bold ». */
@@ -475,14 +475,13 @@ export abstract class FightScene extends Phaser.Scene {
   }
 
   /**
-   * L'affichage a pris du retard : les règles l'attendent. Combats courts et coups forts (29/11, décision du propriétaire,
-   * merge-hits.ts) : une attaque de base seule en attente n'arrête pas les règles, la suivante du même combattant la
-   * rejoindra (un geste, la somme des dégâts). Les règles attendent dès qu'une file a 2 coups, une spéciale, ou une
-   * attaque qui en montre déjà 2 (29/11, le propriétaire : « les personnages tapent 3 fois d'affilée » quand on les
-   * laissait prendre jusqu'à 3 coups de retard, joués ensuite à la suite).
+   * L'affichage a pris trop de retard : les règles l'attendent. Combats courts et coups forts (29/11, décision du
+   * propriétaire, merge-hits.ts `holdsRules`) : une attaque seule en file n'arrête pas les règles (la suivante du même
+   * combattant la rejoindra : un geste, la somme des dégâts), une spéciale seule non plus ; deux coups en file, ou une
+   * attaque qui en montre déjà deux, oui.
    */
   private lagging(): boolean {
-    for (const l of this.lanes.values()) if (l.wait.length > 1 || (l.wait.length === 1 && !canAbsorb(l.wait[0]!))) return true;
+    for (const l of this.lanes.values()) if (holdsRules(l.wait)) return true;
     return false;
   }
 
