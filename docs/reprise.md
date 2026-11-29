@@ -80,15 +80,38 @@
 - 29/11/2026 18 h : relancer la validation du branding Google (`trig_013g3HrEoXPyA9PpyB1ftqoH`).
 - 13/05/2027 9 h : refaire la clé secrète Apple (`trig_01HdLFKh4cjd2YwgRyq8FEce`).
 
-## Prochaines étapes proposées
+## Décisions du propriétaire (29/11, après la revue des 4 outils)
 
-1. **TestFlight** (demandé) : même méthode que le dépôt `faxprodcontact-rgb/AVA` (application Capacitor, signature,
-   envoi automatique) ; Bundle ID `com.fuzearena.herobattle`, Team ID `UKTZN6C893` ; il faudra sans doute la clé d'API
-   App Store Connect dans les secrets GitHub de ce dépôt. Connexion Google / Apple native dans l'appli (`signInWithIdToken`).
-2. **Sauvegarde en ligne** : FAITE en v0.77.0 (28/11, `src/game/cloud-save.ts`, `docs/connexion-comptes.md` §4) pour
-   les comptes liés, sur le site. Connexion DANS les applications iPhone et Android : faite en v0.78.0 (navigateur du
-   téléphone + adresse de retour, `auth-supabase.ts`), à faire confirmer sur de vrais téléphones. Reste : les fonctions du
-   serveur qui jugent les actions.
-3. Petits restes : rayon d'Ophira qui dépasse vers l'ennemi du bord droit ; 7 petites coupes dans des attaques de base
-   (Gribou, Kael, Oni brute, Ophira, Rook, Tessa, Ysolde : traînées fines) ; Eldra un peu forte, Nyrra / Jessa / Jarek un
-   peu faibles ; un joueur simulé malchanceux encore lent ; l'accélération des étoiles pour un payeur peu nette.
+Rapport de la revue : https://claude.ai/artifact/7yfjBYX7RUkG2NZtVE7Eze (son tableau « Décisions » date d'avant ces réponses).
+
+- **Ordre** : serveur (Supabase) avec le **social réel** (vrais amis, guilde, tchat) AVANT la bêta → **bêta fermée**
+  (environ 20 testeurs, 1 mois, iPhone par TestFlight) → argent réel → lancement. Rien ne sera caché pendant la bêta.
+- **Bêta** : la mesurer (une dizaine de moments comptés dans Supabase, erreurs du jeu, bouton « Donner mon avis ») ;
+  parties de la bêta effacées au lancement, avec un cadeau de remerciement par le courrier, annoncé dès le début.
+- **Arène et Colisée** : on garde l'**Arène**, le Colisée sera retiré (garder la clé de sauvegarde `defense`, dédommager
+  les insignes par courrier).
+- **Supabase payant** (≈ 25 $/mois) : plus tard.
+- **Tutoriel** : ajouter une sortie de secours, seulement si le bouton visé a disparu depuis 15 s.
+- **Tchat** : pas de texte libre, des phrases toutes faites et des autocollants.
+- **Avec le serveur** : Internet obligatoire pour ce qui rapporte (invocations, achats, arène), même heure de changement
+  de jour pour tous ; la campagne reste jouable hors ligne. Jeu hors ligne avec serveur juge : non.
+- **Belgique** : retirer le jeu des magasins (tirages payants) — réglage de disponibilité dans App Store Connect et Google Play.
+- **Clés** : ranger la clé Apple (.p8) et la clé Android dans un gestionnaire de mots de passe, avec une copie hors du
+  Mac, et un rappel dans le calendrier avant le 27/05/2027 (à faire par le propriétaire).
+- **Idées acceptées** : calendrier d'événements avec rotation automatique ; notifications « Ton butin est plein » ;
+  la défaite qui montre sa cause (un signe muet et un bouton de correction, seulement les causes sûres) ; des sorts
+  spéciaux plus fluides (une image par spéciale chargée juste avant, toutes les planches de combat à réexporter).
+  « Combats courts et coups forts » : réexpliqué, en attente de sa réponse.
+- **Grand réglage avant la bêta** : régler tous les jours, pas seulement les 30 premiers.
+
+## Reste à faire
+
+1. **Suppression complète du compte** : fonction sur le serveur (compte de connexion, e-mail, jeton Apple révoqué, exigé
+   par Apple), depuis la conversation en ligne et avec l'accord du propriétaire pour toucher à Supabase.
+2. Les chantiers acceptés ci-dessus (calendrier, notifications après l'acceptation d'Apple, défaite qui apprend, sorts
+   plus fluides, sortie de secours du tutoriel, retrait du Colisée), puis le serveur et le social réel.
+3. **Cahier de conception** à remettre d'accord avec le jeu (25 écarts relevés par la revue, plus tout ce qui a été fait
+   depuis) : corrections posées en suggestions, à accepter une par une.
+4. Petits restes : rayon d'Ophira qui dépasse vers l'ennemi du bord droit ; 7 petites coupes dans des attaques de base
+   (Gribou, Kael, Oni brute, Ophira, Rook, Tessa, Ysolde : traînées fines) ; connexion Android jamais essayée sur un vrai
+   téléphone ; moteur unique à essayer sur un vrai iPhone.

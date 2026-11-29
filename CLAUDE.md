@@ -142,8 +142,9 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
   Événement/boss) : `public/art/audio/musique-*.mp3`, refaites par `--musiques <dossier>`. Licences et pages :
   **`outils-audio/SOURCES.md`** (à garder à jour : rien sans licence vérifiée). Le combat de l'accueil est silencieux
   (`quiet` d'idle-scene.ts) ; un son de combat passe par `playSfx` de fight-view.ts (jamais `sound` : c'est Phaser).
-- Plus tard : profil du joueur, événements, Siège. Ensuite : serveur (Supabase) → habillage → social
-  réel → argent réel → bêta → lancement.
+- Plus tard : profil du joueur, événements, Siège. Ensuite (décision du 29/11) : serveur (Supabase) avec le social réel
+  (vrais amis, guilde, tchat sans texte libre) → habillage → **bêta fermée** (≈ 20 testeurs, 1 mois) → argent réel →
+  lancement. On garde l'Arène, le Colisée sera retiré. Décisions et reste à faire : `docs/reprise.md`.
 
 ### Leçons à garder (demandes du propriétaire)
 
