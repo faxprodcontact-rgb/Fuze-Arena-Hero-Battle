@@ -136,6 +136,8 @@ export interface PlayerState {
   auth?: AuthLink;
   wallet: Wallet;
   fragments: Record<string, number>;
+  /** Liste de vœux : les Légendaires (découverts) que donne le portail normal (core/data/summon.ts, WISHLIST_SIZE). */
+  wishlist?: string[];
   /** Le Légendaire que visent les fragments des boutiques. */
   fragmentTarget?: string;
   /** Héros déjà obtenus au moins une fois : on ne montre jamais un héros pas encore découvert. */
@@ -146,7 +148,8 @@ export interface PlayerState {
   slotLevels: Record<number, Partial<Record<GearSlot, number>>>;
   formation: [number, Slot][];
   /** crystalHours : heures de butin pas encore transformées en cristal (reste d'une collecte à l'autre). */
-  campaign: { cleared: number; idleFrom: number; itemHours: number; crystalHours?: number };
+  /** stageFrom : date de la première défaite sur le niveau en cours ; lost : défaites sur ce niveau (aide discrète). */
+  campaign: { cleared: number; idleFrom: number; itemHours: number; crystalHours?: number; stageFrom?: number; lost?: number };
   summon: { pity: number; total: number };
   tower: { floor: number };
   dungeons: Record<DungeonKind, number>;

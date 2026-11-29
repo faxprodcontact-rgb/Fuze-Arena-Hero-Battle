@@ -31,7 +31,7 @@ import { AvatarModal } from './screens/avatar';
 import { AuthSoonModal, CloudChoiceModal } from './sign-in';
 import { AdModal, ConfirmModal, GainModal, LegalModal, NameScreen, QuestsModal, RenameModal, SettingsModal, ShopModal } from './screens/meta';
 import { ChatModal, GuildScreen, RankingModal } from './screens/social';
-import { FragmentsModal, OddsModal, SummonResult, SummonScreen } from './screens/summon';
+import { FragmentsModal, WishModal, OddsModal, SummonResult, SummonScreen } from './screens/summon';
 
 const TABS: Tab[] = ['campaign', 'heroes', 'summon', 'adventure', 'guild'];
 
@@ -106,6 +106,7 @@ function ModalView({ modal }: { modal: Modal }) {
     case 'avatar': return <AvatarModal />;
     case 'odds': return <OddsModal />;
     case 'fragments': return <FragmentsModal />;
+    case 'wish': return <WishModal />;
     case 'confirm': return <ConfirmModal text={modal.text} onYes={modal.onYes} />;
     case 'ad': return <AdModal onDone={modal.onDone} />;
     case 'prep': return <Prep plan={modal.plan} team={modal.team} />;

@@ -30,8 +30,17 @@ function rollWithPity(state: SummonState, rng: Rng): Rarity {
   return rarity;
 }
 
-export function summonOne(state: SummonState, rng: Rng): HeroDef {
-  return pick(rng, BY_RARITY.get(rollWithPity(state, rng)) ?? []);
+/** Les Légendaires de la liste de vœux qui existent et sont bien Légendaires (vide : tous les Légendaires). */
+export function wishedLegends(wishlist: readonly string[] = []): HeroDef[] {
+  const legends = BY_RARITY.get('legendary') ?? [];
+  return legends.filter((h) => wishlist.includes(h.id));
+}
+
+/** Invocation normale : un Légendaire sort de la liste de vœux quand elle n'est pas vide. */
+export function summonOne(state: SummonState, rng: Rng, wishlist: readonly string[] = []): HeroDef {
+  const rarity = rollWithPity(state, rng);
+  const wished = rarity === 'legendary' ? wishedLegends(wishlist) : [];
+  return pick(rng, wished.length ? wished : BY_RARITY.get(rarity) ?? []);
 }
 
 /** Les Légendaires du portail spécial (ceux de la liste qui existent et sont bien Légendaires). */

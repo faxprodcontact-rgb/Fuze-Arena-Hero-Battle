@@ -10,6 +10,12 @@ export const SUMMON_RATES: Record<Rarity, number> = {
 
 /** Un Légendaire est garanti au plus tard à cette invocation (le compteur repart à zéro à chaque Légendaire). */
 export const LEGENDARY_PITY = 40;
+/**
+ * Liste de vœux (29/11/2026, demande du propriétaire : rendre la progression moins dépendante de la chance) : jusqu'à
+ * WISHLIST_SIZE Légendaires déjà découverts, choisis par le joueur ; tant qu'elle n'est pas vide, chaque Légendaire du
+ * portail NORMAL sort parmi eux (à parts égales). Le portail spécial garde ses héros mis en avant.
+ */
+export const WISHLIST_SIZE = 4;
 
 /**
  * Invocation simple : seulement des Communs et des Rares, pour nourrir les fusions.

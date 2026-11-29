@@ -23,6 +23,7 @@ export type Modal =
   | { type: 'avatar' }
   | { type: 'odds' }
   | { type: 'fragments' }
+  | { type: 'wish' }
   | { type: 'legendPick' }
   | { type: 'joker' }
   | { type: 'confirm'; text: string; onYes: () => void }

@@ -11,14 +11,14 @@ import { HEROES, heroDef } from '../src/core/data/heroes';
 import { GEAR_SLOTS } from '../src/core/data/items';
 import { DAILY_CHESTS, DAILY_QUESTS, PASS_LEVELS, WEEKLY_CHESTS, WEEKLY_QUESTS, type DungeonKind } from '../src/core/data/modes';
 import { MYTHIC_STARS } from '../src/core/data/stars';
-import { FEATURED_BANNER } from '../src/core/data/summon';
+import { FEATURED_BANNER, WISHLIST_SIZE } from '../src/core/data/summon';
 import { CAMPAIGN_STAGES } from '../src/core/data/economy';
 import {
   adsLeft, arenaPlan, claimJoker, jokerPending, autoFormation, buyExchange, buyOffer, campaignBattle, claimChest, claimLogin, claimMail, claimMission,
   claimPass, claimQuest, collectIdle, dungeonAttemptsLeft, dungeonPlan, ensureDay, equipBest, eventBattle, eventChooseBonus,
   eventOf, eventPlan, eventTriesLeft, fastLoot, fastLootCost, finishBattle, forgeAll, fuse, fuseAllSimple, guildBossPlan,
   joinGuild, levelUp, loginLegendChoices, opponentPower, passLevel, recycleItems, sendMission, setFragmentTarget, claimFragments,
-  summon, sweepDungeon, towerPlan, tutorialGift, upgradeSlot, watchAd, type BattleRequest, type BattleResult,
+  summon, sweepDungeon, toggleWish, towerPlan, tutorialGift, upgradeSlot, watchAd, wishCandidates, type BattleRequest, type BattleResult,
 } from '../src/game/state/actions';
 import { canLevelUp, isUnlocked, teamPower } from '../src/game/state/selectors';
 import { fresh, getState, now, replaceState, update } from '../src/game/state/store';
@@ -85,6 +85,19 @@ export class RealPlayer {
       .slice(0, 5).map((h) => h.uid);
   }
 
+  /**
+   * La liste de vœux (29/11) : les Légendaires sur lesquels il mise déjà (le plus d'étoiles), complétée par les autres
+   * Légendaires découverts. Sans l'option `SANS_VOEUX=1` (comparaison avant / après).
+   */
+  private wishes() {
+    if (process.env.SANS_VOEUX) return;
+    const s = getState();
+    const best = [...s.heroes].filter((h) => heroDef(h.defId).rarity === 'legendary').sort((a, b) => b.stars - a.stars || b.level - a.level);
+    const want = [...new Set([...best.map((h) => h.defId), ...wishCandidates(s)])].filter((id) => wishCandidates(s).includes(id)).slice(0, WISHLIST_SIZE);
+    for (const id of s.wishlist ?? []) if (!want.includes(id)) toggleWish(id);
+    for (const id of want) if (!(getState().wishlist ?? []).includes(id)) toggleWish(id);
+  }
+
   private spend(): boolean {
     if (this.budget < FIGHT_SECONDS) return false;
     this.budget -= FIGHT_SECONDS;
@@ -105,6 +118,7 @@ export class RealPlayer {
 
   /** Tout ce qui fait grandir la section : invoquer, fusionner, équiper, monter les niveaux. */
   private grow() {
+    this.wishes();
     for (let k = 0; k < 50 && getState().wallet.scrolls >= 10; k++) summon('normal', 10);
     while (getState().wallet.scrolls >= 1) summon('normal', 1);
     while (getState().wallet.gems >= 2700 + 300) summon('normal', 10);

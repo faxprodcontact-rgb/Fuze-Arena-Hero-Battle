@@ -138,11 +138,12 @@ export function buildWaves(o: WaveOptions): UnitInit[][] {
 }
 
 /** Les vagues d'un niveau de campagne. */
-export function campaignWaves(stage: number): UnitInit[][] {
+/** Les monstres d'un niveau de campagne ; `ease` < 1 : l'aide discrète en cas de blocage (data/campaign.ts, STUCK_HELP). */
+export function campaignWaves(stage: number, ease = 1): UnitInit[][] {
   const pos = stageInChapter(stage);
   const chapter = chapterOf(stage);
   return buildWaves({
-    power: stagePower(stage),
+    power: stagePower(stage) * ease,
     count: slotsAt(stage - 1),
     // (28/11) la fin d'une région : le grand boss seul, dès la première vague (avant, deux vagues l'usaient d'abord : un mur)
     waves: isRegionFinale(stage) ? 1 : pos <= 10 ? 1 : pos <= 30 ? 2 : 3,

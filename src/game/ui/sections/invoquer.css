@@ -155,7 +155,7 @@ html .screen.summon .sum-stage { position: relative; flex: 1; min-height: 0; dis
 .sum-round .dot { top: -2px; right: 0; }
 .sum-round:disabled .sum-round-icon { filter: saturate(0.3) brightness(0.75) drop-shadow(-2px 3px 3px #0a052a59); }
 /* à gauche, une colonne : les fragments, puis l'invocation gratuite */
-.sum-corner-l { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.sum-corner-l, .sum-corner-r { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 
 /* le panneau du bas : une carte de verre sombre, la jauge, les deux gros boutons, le bouton gratuit */
 html .screen.summon .sum-panel { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 12px; border: 0; border-radius: 26px; color: #fff;
@@ -408,3 +408,8 @@ html .screen.summon.sum-casting .sum-panel, html .screen.summon.sum-casting .sum
 /* Chances : un héros jamais obtenu n'est qu'une ombre (sa silhouette sombre, sans détail) ; sa carte et sa chance restent */
 .odds2-cell.unknown .hcard-still, .odds2-cell.unknown .hcard-fig img,
 .odds2-cell.unknown .hcard img { filter: brightness(0) drop-shadow(0 0 3px #ffffff55); opacity: 0.85; }
+
+/* la liste de vœux (29/11) : 4 cases en haut, les Légendaires découverts en dessous */
+.wish-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.wish-empty { display: grid; place-items: center; aspect-ratio: 3 / 4; border-radius: 12px; border: 2px dashed #ffd35c66; opacity: 0.7; }
+.wish-pool { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }

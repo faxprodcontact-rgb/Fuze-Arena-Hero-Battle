@@ -40,6 +40,18 @@ export function curveFromAnchors(anchors: readonly Anchor[]): (stage: number) =>
 
 export const stagePower = curveFromAnchors(CAMPAIGN_ANCHORS);
 
+// ---------- Aide discrète en cas de blocage ----------
+// (29/11/2026, demande du propriétaire : moins de chance dans la durée de la campagne, « discrètement, sans le dire au
+// joueur ») : après une défaite sur un niveau, s'il y reste bloqué plus de `graceDays` jours, les monstres de CE niveau
+// perdent `perDay` de leur force par jour de plus, jusqu'à `max`. Rien ne l'affiche (la puissance conseillée ne change pas).
+export const STUCK_HELP = { graceDays: 1, perDay: 0.04, max: 0.2 };
+
+/** La part de force gardée par les monstres d'un niveau où l'on est bloqué depuis `days` jours (1 = aucune aide). */
+export function stuckEase(days: number, losses: number): number {
+  if (losses < 1) return 1;
+  return 1 - Math.min(STUCK_HELP.max, STUCK_HELP.perDay * Math.max(0, days - STUCK_HELP.graceDays));
+}
+
 // ---------- Puissance conseillée (affichée) ----------
 // La puissance de `stagePower` sert à FABRIQUER les monstres : y toucher changerait la difficulté. La puissance
 // CONSEILLÉE, affichée au joueur (campagne, tour, donjons, Événement), est mesurée à part sur le vrai jeu

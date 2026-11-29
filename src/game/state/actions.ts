@@ -2,7 +2,7 @@
 // enverront la demande au serveur (qui utilisera les mêmes règles de src/core) au lieu de calculer ici.
 import { LEADER_SLOT, type BattleInput, type Slot, type UnitInit } from '../../core/battle/types';
 import { heroToUnit } from '../../core/battle/units';
-import { advisedPower, stagePower } from '../../core/data/campaign';
+import { advisedPower, stagePower, stuckEase } from '../../core/data/campaign';
 import { incomePerHour, REWARDS, STAGE_REWARD_HOURS, STAGES_PER_CHAPTER } from '../../core/data/economy';
 import { HEROES, heroDef, isJoker, jokerId } from '../../core/data/heroes';
 import {
@@ -22,7 +22,7 @@ import {
 } from '../../core/data/modes';
 import { FRAGMENTS_PER_COPY, LADDER, RARITY_RULES } from '../../core/data/stars';
 import { levelCap } from '../../core/data/stats';
-import { FEATURED_BANNER } from '../../core/data/summon';
+import { FEATURED_BANNER, WISHLIST_SIZE } from '../../core/data/summon';
 import {
   EVENT_BONUS_EVERY, EVENT_BONUS_VALUE, EVENT_BONUSES, EVENT_LEVELS, EVENT_TRIES_PER_DAY, eventScrolls, eventStage, eventXp, heroXpForLevel,
   type EventBonus,
@@ -33,7 +33,7 @@ import { createRng, pick, type Rng } from '../../core/rng';
 import { MAIL_KEEP_DAYS, MAILS, type MailDef } from '../../core/data/mail';
 import { BOSS_ELEMENT, BOSSES, GUILD_BOSSES } from '../../core/data/monsters';
 import { buildWaves, campaignWaves, chapterElement, chapterOf, slotsAt } from '../../core/stages';
-import { summonBasic, summonFeatured, summonOne } from '../../core/summon';
+import { summonBasic, summonFeatured, summonOne, wishedLegends } from '../../core/summon';
 import type { SummonKind } from '../../core/data/summon';
 import type { Element, Hero } from '../../core/types';
 import { fresh, getState, now, replaceState, update } from './store';
@@ -645,7 +645,7 @@ export function summon(kind: SummonKind, count: 1 | 10, free = false): Hero[] | 
     const rng = nextRng(s);
     const out: Hero[] = [];
     for (let i = 0; i < count; i++) {
-      const def = kind === 'basic' ? summonBasic(rng) : kind === 'featured' ? summonFeatured(s.summon, rng) : summonOne(s.summon, rng);
+      const def = kind === 'basic' ? summonBasic(rng) : kind === 'featured' ? summonFeatured(s.summon, rng) : summonOne(s.summon, rng, s.wishlist);
       out.push(addHero(s, def.id));
     }
     // le portail spécial compte comme le normal (même compteur de Légendaire garanti, mêmes quêtes)
@@ -654,6 +654,25 @@ export function summon(kind: SummonKind, count: 1 | 10, free = false): Hero[] | 
       track(s, 'summon', count);
     }
     return out;
+  });
+}
+
+/** Ce qui peut entrer dans la liste de vœux : les Légendaires déjà découverts (jamais un héros pas encore vu). */
+export function wishCandidates(s: PlayerState = getState()): string[] {
+  return wishedLegends(HEROES.filter((h) => s.discovered.includes(h.id)).map((h) => h.id)).map((h) => h.id);
+}
+
+/** Ajoute ou retire un Légendaire de la liste de vœux. Renvoie faux si la liste est pleine ou le héros pas permis. */
+export function toggleWish(defId: string): boolean {
+  return update((s) => {
+    const list = (s.wishlist ?? []).filter((id) => wishCandidates(s).includes(id));
+    if (list.includes(defId)) {
+      s.wishlist = list.filter((id) => id !== defId);
+      return true;
+    }
+    if (list.length >= WISHLIST_SIZE || !wishCandidates(s).includes(defId)) return false;
+    s.wishlist = [...list, defId];
+    return true;
   });
 }
 
@@ -700,12 +719,18 @@ function seedFor(s: PlayerState): number {
   return (Math.imul(s.rng, 2246822519) ^ s.createdAt) >>> 0;
 }
 
+/** L'aide discrète (core/data/campaign.ts, STUCK_HELP) : jamais affichée au joueur. */
+function campaignEase(s: PlayerState): number {
+  const from = s.campaign.stageFrom ?? now();
+  return stuckEase((now() - from) / 86_400_000, s.campaign.lost ?? 0);
+}
+
 export function campaignBattle(): BattleRequest {
   return update((s) => ({
     kind: 'campaign' as const,
     title: `${chapterOf(s.campaign.cleared + 1)}-${((s.campaign.cleared) % STAGES_PER_CHAPTER) + 1}`,
     heroes: teamUnits(s),
-    waves: campaignWaves(s.campaign.cleared + 1),
+    waves: campaignWaves(s.campaign.cleared + 1, campaignEase(s)),
     seed: seedFor(s),
   }));
 }
@@ -813,7 +838,7 @@ export function campaignPlan(): BattlePlan {
   const stage = s.campaign.cleared + 1;
   return {
     kind: 'campaign', title: `${chapterOf(stage)}-${((stage - 1) % STAGES_PER_CHAPTER) + 1}`,
-    waves: campaignWaves(stage), need: advisedPower(stage), build: campaignBattle,
+    waves: campaignWaves(stage, campaignEase(s)), need: advisedPower(stage), build: campaignBattle,
   };
 }
 
@@ -925,8 +950,14 @@ export function finishBattle(req: BattleRequest, res: BattleResult): Gain {
     const perHour = incomePerHour(s.campaign.cleared);
     switch (req.kind) {
       case 'campaign': {
-        if (!res.win) break;
+        if (!res.win) {
+          // l'aide discrète compte les jours depuis la PREMIÈRE défaite sur ce niveau (une absence ne compte pas)
+          if (!s.campaign.lost) s.campaign.stageFrom = now();
+          s.campaign.lost = (s.campaign.lost ?? 0) + 1;
+          break;
+        }
         s.campaign.cleared += 1;
+        s.campaign.lost = 0;
         const stage = s.campaign.cleared;
         addCurrency(s, gain, 'gold', incomePerHour(stage) * STAGE_REWARD_HOURS);
         addCurrency(s, gain, 'essence', incomePerHour(stage) * STAGE_REWARD_HOURS * ESSENCE_RATIO);

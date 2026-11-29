@@ -2,8 +2,8 @@
 // prix que le normal ; ses Légendaires sont seulement le groupe mis en avant, FEATURED_BANNER de core/data/summon.ts),
 // puis les fragments. Le tirage lui-même (portail qui s'avance, s'ouvre, héros qui sortent) est dans
 // sections/summon-reveal.tsx ; le portail et son estrade dans sections/summon-gate.tsx.
-import { BASIC_SUMMON_RATES, FEATURED_BANNER, LEGENDARY_PITY, SUMMON_RATES, type SummonKind } from '../../../core/data/summon';
-import { featuredLegends } from '../../../core/summon';
+import { BASIC_SUMMON_RATES, FEATURED_BANNER, LEGENDARY_PITY, SUMMON_RATES, WISHLIST_SIZE, type SummonKind } from '../../../core/data/summon';
+import { featuredLegends, wishedLegends } from '../../../core/summon';
 import { HEROES, heroDef } from '../../../core/data/heroes';
 import { FRAGMENTS_PER_COPY, RARITY_RULES } from '../../../core/data/stars';
 import { RARITIES, type Hero, type Rarity } from '../../../core/types';
@@ -12,7 +12,7 @@ import { useState } from 'preact/hooks';
 import { fmt, t } from '../../i18n';
 import { GateStage } from '../sections/summon-gate';
 import { kindTone, rememberCast } from '../sections/summon-reveal';
-import { adsLeft, claimFragments, summon, summonCost, watchAd } from '../../state/actions';
+import { adsLeft, claimFragments, summon, summonCost, toggleWish, watchAd, wishCandidates } from '../../state/actions';
 import { useGame } from '../../state/store';
 import { Bar, Btn, Cur, HeroCard, Icon, Modal } from '../kit';
 import { btClass } from '../buttons';
@@ -95,6 +95,9 @@ export function SummonScreen() {
         <GateStage kind={kind} casting={casting} />
         <div class="sum-corner sum-corner-r">
           <RoundBtn icon="star" label={t('summon.odds')} onClick={() => { oddsKind = kind; open({ type: 'odds' }); }} />
+          {/* la liste de vœux (29/11) : seulement le portail normal ; sa place est gardée pour les autres */}
+          <RoundBtn icon="crown" label={t('summon.wish')} off={kind !== 'normal'}
+            dot={kind === 'normal' && !(s.wishlist ?? []).length && wishCandidates(s).length > 0} onClick={() => open({ type: 'wish' })} />
         </div>
         <div class="sum-corner sum-corner-l">
           {owned.length > 0 && (
@@ -157,6 +160,26 @@ export function FragmentsModal() {
   );
 }
 
+/** La liste de vœux : les cases en haut, les Légendaires découverts en dessous (toucher = mettre ou retirer). */
+export function WishModal() {
+  const s = useGame();
+  const list = (s.wishlist ?? []).filter((id) => wishCandidates(s).includes(id));
+  const pool = wishCandidates(s);
+  const card = (defId: string, on: boolean) => (
+    <HeroCard hero={{ uid: 0, defId, stars: RARITY_RULES.legendary.bornStars, level: 1 }} small selected={on} onClick={() => toggleWish(defId)} />
+  );
+  return (
+    <Modal title={t('wish.title')}>
+      <div class="wish-slots">
+        {Array.from({ length: WISHLIST_SIZE }, (_, i) => (list[i] ? card(list[i]!, true) : <span class="wish-empty"><Icon name="crown" size={26} /></span>))}
+      </div>
+      {pool.length === 0 ? <p class="center muted">{t('wish.none')}</p> : (
+        <div class="wish-pool">{pool.map((id) => card(id, list.includes(id)))}</div>
+      )}
+    </Modal>
+  );
+}
+
 /** Le portail dont on montre les chances (celui de l'onglet quand on touche « Chances »). */
 let oddsKind: Kind = 'normal';
 
@@ -166,11 +189,14 @@ let oddsKind: Kind = 'normal';
  * commune, sa part, puis chaque héros avec sa propre chance, du plus probable au moins probable. Portail spécial : les
  * chances du normal, mais ses Légendaires sont seulement les héros mis en avant (core/summon.ts, summonFeatured).
  */
-function oddsOf(kind: Kind) {
+function oddsOf(kind: Kind, wishlist: readonly string[] = []) {
   const rates: Partial<Record<Rarity, number>> = kind === 'basic' ? BASIC_SUMMON_RATES : SUMMON_RATES;
+  const wished = wishedLegends(wishlist);
   return [...RARITIES].reverse().map((r) => {
     const total = rates[r] ?? 0;
-    const defs = kind === 'featured' && r === 'legendary' ? featuredLegends() : HEROES.filter((h) => h.rarity === r);
+    // portail normal avec une liste de vœux : ses Légendaires sont ceux de la liste (core/summon.ts, summonOne)
+    const defs = kind === 'featured' && r === 'legendary' ? featuredLegends()
+      : kind === 'normal' && r === 'legendary' && wished.length ? wished : HEROES.filter((h) => h.rarity === r);
     const list = defs.map((def) => ({ def, p: defs.length ? total / defs.length : 0 }))
       .sort((a, b) => b.p - a.p || a.def.name.localeCompare(b.def.name));
     return { r, total, list };
@@ -200,7 +226,7 @@ export function OddsModal() {
           ))}
         </div>
         <div class="odds2-list">
-          {oddsOf(kind).map((g) => (
+          {oddsOf(kind, s.wishlist).map((g) => (
             <section class={`odds2-group odds2-${g.r}`} style={{ '--rar': RARITY_COLOR[g.r] } as never}>
               <header class="odds2-head">
                 <span class="odds2-rar">{t(`rarity.${g.r}`)}</span>
