@@ -2,7 +2,11 @@
 
 À lire en premier dans une nouvelle conversation (avec `CLAUDE.md`). Détail de chaque version : `docs/journal.md`.
 
-## Version en ligne : v0.81.1
+## Version en ligne : v0.82.0
+
+- **v0.82.0** (29/11) : moteur de combat unique (un seul jeu Phaser pour toute l'appli, `src/game/stage.ts` ; dessins
+  gardés d'un combat à l'autre sous un plafond de 64 Mo, `texture-budget.ts`). À essayer sur un vrai iPhone (plantages).
+  Règle d'économie de crédits retirée de `CLAUDE.md` (demande du propriétaire).
 
 - **v0.81.1** (29/11) : sons retouchés après écoute (attaques plus douces et variées, apparition des héros, bruitages
   moins forts, musique et bruitages à couper depuis le menu pause).
@@ -25,7 +29,7 @@
 - v0.78.0 : sauvegarde en ligne, connexion dans les applications ; TestFlight et APK Android faits le 28/11.
 
 - Site de test : https://faxprodcontact-rgb.github.io/Fuze-Arena-Hero-Battle/ (branche `claude/nifty-cori-j7efrw`).
-- Copie claude.ai : https://claude.ai/artifact/EigGhykFPgfeb7L1UoYfDX (version 117 = v0.81.1, avec les effets et seulement les musiques accueil et combat ; sans les pages légales ni les grandes icônes des boutiques, limite de 511 fichiers).
+- Copie claude.ai : https://claude.ai/artifact/EigGhykFPgfeb7L1UoYfDX (version 118 = v0.82.0, avec les effets et seulement les musiques accueil et combat ; sans les pages légales ni les grandes icônes des boutiques, limite de 511 fichiers).
 - Tout ouvrir pour tester : `?tout=1` (rester ouvert sur le téléphone), `?tout=0` pour revenir au jeu normal.
 
 ## Fait pendant cette conversation (27-28/11)
