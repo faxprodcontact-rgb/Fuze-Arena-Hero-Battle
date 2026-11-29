@@ -2,7 +2,11 @@
 
 À lire en premier dans une nouvelle conversation (avec `CLAUDE.md`). Détail de chaque version : `docs/journal.md`.
 
-## Version en ligne : v0.82.0
+## Version en ligne : v0.83.0
+
+- **v0.83.0** (29/11) : combats courts et coups forts (deux attaques en retard montrées en un seul coup, règles qui
+  n'attendent plus l'écran tant que chacun a de la place : le même combat passe de 33,0 à 23,8 s à l'écran) ; moteur
+  unique corrigé après une relecture indépendante (dessins notés à chaque écran, jeu qui repart après une erreur).
 
 - **v0.82.0** (29/11) : moteur de combat unique (un seul jeu Phaser pour toute l'appli, `src/game/stage.ts` ; dessins
   gardés d'un combat à l'autre sous un plafond de 64 Mo, `texture-budget.ts`). À essayer sur un vrai iPhone (plantages).
