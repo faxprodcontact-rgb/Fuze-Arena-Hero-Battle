@@ -1,7 +1,11 @@
 // Plafond de mémoire des dessins (moteur de combat unique, 29/11/2026). Le jeu Phaser vit toute la durée de l'appli :
 // les dessins déjà chargés restent en mémoire d'un combat à l'autre (plus de rechargement). Au-delà du plafond, on
-// retire d'abord ceux qu'on n'a pas vus depuis le plus longtemps. Règle pure (testée : tests/moteur-unique.test.ts) ;
-// c'est stage.ts qui l'applique.
+// retire d'abord ceux qu'on n'a pas vus depuis le plus longtemps (tests/moteur-unique.test.ts).
+//
+// Chaque scène charge ses dessins par `needImage` : on sait ainsi TOUS ceux dont l'écran affiché se sert (personnages,
+// têtes, effets, décor), même ceux déjà en mémoire ; ceux-là ne sont jamais retirés. stage.ts appelle `noteTextures`
+// quand la scène a fini de se préparer.
+import type Phaser from 'phaser';
 
 /** 64 Mo de dessins retirables au plus (une planche de personnage pèse au plus 2048 × 512 × 4 = 4,2 Mo). */
 export const TEXTURE_BUDGET = 64 * 1024 * 1024;
@@ -32,6 +36,41 @@ export function toEvict(textures: TexInfo[], keep: ReadonlySet<string>, budget =
     if (keep.has(t.key)) continue;
     out.push(t.key);
     total -= t.bytes;
+  }
+  return out;
+}
+
+/** Ce dont needImage / noteTextures se servent dans une scène (un objet simple suffit pour les tests). */
+type SceneLike = Pick<Phaser.Scene, 'textures' | 'load'>;
+
+/** Les dessins demandés par chaque scène, et quand une scène affichée s'en est servi pour la dernière fois. */
+const wanted = new WeakMap<object, Set<string>>();
+const lastUsed = new Map<string, number>();
+let clock = 0;
+
+/** Charge un dessin propre au combat, s'il n'est pas déjà en mémoire, et le note comme utilisé par cette scène. */
+export function needImage(scene: SceneLike, key: string, url: string): void {
+  let set = wanted.get(scene);
+  if (!set) wanted.set(scene, (set = new Set()));
+  set.add(key);
+  if (!scene.textures.exists(key)) scene.load.image(key, url);
+}
+
+function bytesOf(scene: SceneLike, key: string): number {
+  return scene.textures.get(key).source.reduce((sum, s) => sum + s.width * s.height * 4, 0);
+}
+
+/** La scène est prête : ses dessins deviennent les plus récents, puis on retire les plus anciens au-delà du plafond.
+ * Renvoie les dessins retirés. */
+export function noteTextures(scene: SceneLike, budget = TEXTURE_BUDGET): string[] {
+  const keep = wanted.get(scene) ?? new Set<string>();
+  clock++;
+  for (const k of keep) lastUsed.set(k, clock);
+  const list = scene.textures.getTextureKeys().map((key) => ({ key, bytes: bytesOf(scene, key), lastUsed: lastUsed.get(key) ?? 0 }));
+  const out = toEvict(list, keep, budget);
+  for (const k of out) {
+    scene.textures.remove(k);
+    lastUsed.delete(k);
   }
   return out;
 }
