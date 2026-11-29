@@ -23,6 +23,7 @@ import {
 import { FRAGMENTS_PER_COPY, LADDER, RARITY_RULES } from '../../core/data/stars';
 import { levelCap } from '../../core/data/stats';
 import { FEATURED_BANNER, WISHLIST_SIZE } from '../../core/data/summon';
+import { CHAT_PHRASES, CHAT_STICKERS } from '../../core/data/chat';
 import {
   EVENT_BONUS_EVERY, EVENT_BONUS_VALUE, EVENT_BONUSES, EVENT_LEVELS, EVENT_TRIES_PER_DAY, eventScrolls, eventStage, eventXp, heroXpForLevel,
   type EventBonus,
@@ -39,7 +40,7 @@ import type { Element, Hero } from '../../core/types';
 import { fresh, getState, now, replaceState, update } from './store';
 import { CRYSTAL_HOURS, formationOf, gearStatsOf, heroByUid, heroPower, idlePreview, isUnlocked, levelUpCost, resolveReward, slotLevel, teamPower, teamUnits } from './selectors';
 import type { TeamKind } from './selectors';
-import type { ArenaOpponent, AuthProvider, EventState, Friend, Gain, GuildWarState, MissionState, PlayerState, Wallet } from './types';
+import type { ChatMessage, ArenaOpponent, AuthProvider, EventState, Friend, Gain, GuildWarState, MissionState, PlayerState, Wallet } from './types';
 
 // ---------- Outils ----------
 
@@ -1150,23 +1151,33 @@ export function leaveGuild(): void {
 }
 
 /** Les autres membres « parlent » de temps en temps (messages préparés du prototype). */
-export function botChatter(lines: string[], target: 'guild' | 'world'): void {
+export function botChatter(target: 'guild' | 'world'): void {
   update((s) => {
     const chat = target === 'guild' ? s.guild.chat : s.worldChat;
     const rng = nextRng(s);
     const last = chat[chat.length - 1]?.at ?? 0;
     if (now() - last < 60_000 && chat.length > 3) return;
-    for (let i = chat.length ? 1 : 4; i > 0; i--) chat.push({ from: pick(rng, BOT_NAMES), text: pick(rng, lines), at: now() - i * 45_000 });
+    for (let i = chat.length ? 1 : 4; i > 0; i--) {
+      // les joueurs fictifs parlent comme tout le monde : phrases toutes faites, parfois un autocollant
+      const msg: ChatMessage = { from: pick(rng, BOT_NAMES), at: now() - i * 45_000 };
+      if (rng() < 0.25) msg.sticker = pick(rng, CHAT_STICKERS);
+      else msg.say = pick(rng, CHAT_PHRASES);
+      chat.push(msg);
+    }
     if (chat.length > 60) chat.splice(0, chat.length - 60);
   });
 }
 
-export function sendChat(text: string, target: 'guild' | 'world'): void {
-  const clean = text.trim().slice(0, 200);
-  if (!clean) return;
+/** Envoie une phrase toute faite ou un autocollant (plus de texte libre depuis le 29/11 : core/data/chat.ts). */
+export function sendChat(what: { say: string } | { sticker: string }, target: 'guild' | 'world'): boolean {
+  const ok = 'say' in what ? (CHAT_PHRASES as readonly string[]).includes(what.say) : (CHAT_STICKERS as readonly string[]).includes(what.sticker);
+  if (!ok) return false;
   update((s) => {
-    (target === 'guild' ? s.guild.chat : s.worldChat).push({ from: s.name, text: clean, at: now(), me: true });
+    const chat = target === 'guild' ? s.guild.chat : s.worldChat;
+    chat.push({ from: s.name, ...what, at: now(), me: true });
+    if (chat.length > 60) chat.splice(0, chat.length - 60);
   });
+  return true;
 }
 
 // ---------- Quêtes et passe ----------

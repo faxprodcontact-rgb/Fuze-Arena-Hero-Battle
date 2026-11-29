@@ -1,5 +1,5 @@
 /* FABRIQUÉ par refonte-graphique/ui-moderne/theme/pierre.ts — ne pas modifier à la main (relancer le script).
-   Essai d'habillage « pierre » (26/11) : allumé par ?theme=pierre (src/game/ui/theme.ts). 342 règles, 447 couleurs. */
+   Essai d'habillage « pierre » (26/11) : allumé par ?theme=pierre (src/game/ui/theme.ts). 341 règles, 447 couleurs. */
 /*  style.css  */
 :root:where([data-theme="pierre"]) {
     --c-bg-0: #131218;
@@ -964,22 +964,6 @@
     --c2: #b3103a;
     --c3: #22010b
 }
-/*  sections/colisee.css  */
-:where(:root[data-theme="pierre"]) .col-league-main strong {
-    text-shadow: 0 2px 0 #11111599
-}
-:where(:root[data-theme="pierre"]) .av-chip.league-champion {
-    color: #ff9b9b
-}
-:where(:root[data-theme="pierre"]) .col-body {
-    background: linear-gradient(180deg, #2a2934e6, #1e1d25e6)
-}
-:where(:root[data-theme="pierre"]) .col-arrow.same {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 7.5h14M3 12.5h14' stroke='%23c1bfcd' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E")
-}
-:where(:root[data-theme="pierre"]) .col-gifts .cur {
-    background: #fff4d6
-}
 /*  sections/compte.css  */
 :where(:root[data-theme="pierre"]) .auth-guest {
     color: #f2eee6
@@ -1087,6 +1071,18 @@
 :where(:root[data-theme="pierre"]) .modal .chat .chat-input {
     background: #f6f2ea;
     box-shadow: inset 0 1px 3px #1e1d2526
+}
+:where(:root[data-theme="pierre"]) .chat .msg-sticker {
+    box-shadow: none
+}
+:where(:root[data-theme="pierre"]) .chat-pick {
+    background: var(--g-glass, #1c1b23c7)
+}
+:where(:root[data-theme="pierre"]) .chat-phrase {
+    background: #272631
+}
+:where(:root[data-theme="pierre"]) .chat-phrase:active {
+    background: #373544
 }
 /*  sections/heros.css  */
 :where(:root[data-theme="pierre"]) .page.hx-page {

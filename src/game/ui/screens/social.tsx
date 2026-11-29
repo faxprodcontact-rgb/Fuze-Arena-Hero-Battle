@@ -9,7 +9,8 @@ import { GUILD_BOSS_ATTEMPTS, GUILD_SHOP, GUILD_WAR, UNLOCKS } from '../../../co
 import { BOSS_ELEMENT } from '../../../core/data/monsters';
 import { createRng } from '../../../core/rng';
 import { heroImage } from '../../art';
-import { CHAT_LINES, fmt, t } from '../../i18n';
+import { fmt, t } from '../../i18n';
+import { CHAT_PHRASES, CHAT_STICKERS } from '../../../core/data/chat';
 import {
   BOT_GUILDS, botChatter, claimWar, ensureWar, guildBossEndsAt, guildBossId, guildBossPlan, joinGuild, leaveGuild, markSeen, sendChat,
   warAttacksLeft, warDefenses, warPhase, warPlan, warScores,
@@ -17,7 +18,7 @@ import {
 import { isUnlocked, teamPower } from '../../state/selectors';
 import { getState, now, useGame } from '../../state/store';
 import type { ChatMessage } from '../../state/types';
-import { Bar, Btn, Icon, Locked, Modal, RedDot, Tabs } from '../kit';
+import { Art, Bar, Btn, Icon, Locked, Modal, RedDot, Tabs } from '../kit';
 import { btClass } from '../buttons';
 import { open, prepare } from '../nav';
 import { ModeShop } from '../sections/boutiques-modes';
@@ -284,33 +285,48 @@ function GuildWar({ guild }: { guild: string }) {
   );
 }
 
+/**
+ * Le tchat (29/11, décision du propriétaire) : plus de texte libre, des phrases toutes faites et des autocollants
+ * (core/data/chat.ts). Une phrase s'affiche dans la langue de celui qui lit.
+ */
 export function Chat({ target }: { target: 'guild' | 'world' }) {
   const s = useGame();
-  const [text, setText] = useState('');
+  const [picking, setPicking] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const messages: ChatMessage[] = target === 'guild' ? s.guild.chat : s.worldChat;
-  useEffect(() => botChatter(CHAT_LINES[s.lang], target), []);
+  useEffect(() => botChatter(target), []);
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [messages.length]);
-  const send = () => {
-    sendChat(text, target);
-    setText('');
+  const send = (what: { say: string } | { sticker: string }) => {
+    sendChat(what, target);
+    setPicking(false);
   };
   return (
     <section class="chat">
       <div class="chat-list" ref={list}>
         {messages.map((m) => (
-          <div class={`msg${m.me ? ' msg-me' : ''}`}>
+          <div class={`msg${m.me ? ' msg-me' : ''}${m.sticker ? ' msg-sticker' : ''}`}>
             {!m.me && <b>{m.from}</b>}
-            <span>{m.text}</span>
+            {m.sticker ? <Art name={m.sticker} size={64} /> : <span>{m.say ? t(`chat.say.${m.say}`) : m.text}</span>}
           </div>
         ))}
       </div>
-      <form class="chat-input" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <input id={`chat-${target}`} value={text} maxLength={200} onInput={(e) => setText((e.target as HTMLInputElement).value)} />
-        <Btn kind="blue" small onClick={send}>{t('send')}</Btn>
-      </form>
+      {picking ? (
+        <div class="chat-pick">
+          <div class="chat-stickers">
+            {CHAT_STICKERS.map((k) => <button class="chat-sticker" aria-label={k} onClick={() => send({ sticker: k })}><Art name={k} size={40} /></button>)}
+          </div>
+          <div class="chat-phrases">
+            {CHAT_PHRASES.map((k) => <button class="chat-phrase" onClick={() => send({ say: k })}>{t(`chat.say.${k}`)}</button>)}
+          </div>
+          <Btn kind="ghost" small wide onClick={() => setPicking(false)}>{t('close')}</Btn>
+        </div>
+      ) : (
+        <div class="chat-input">
+          <Btn kind="blue" wide onClick={() => setPicking(true)}><Art name="owl-happy" size={26} />{t('chat.write')}</Btn>
+        </div>
+      )}
     </section>
   );
 }

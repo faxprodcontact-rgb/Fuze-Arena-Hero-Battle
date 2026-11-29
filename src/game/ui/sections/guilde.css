@@ -243,3 +243,16 @@
   .g-face { width: 44px; height: 44px; }
   .g-boss-stage { min-height: 100px; }
 }
+
+/* (29/11) le tchat sans texte libre : un bouton ouvre les autocollants et les phrases toutes faites */
+.chat .chat-input .btn { flex: 1; gap: 8px; }
+.chat .msg-sticker { background: none; box-shadow: none; padding: 2px 4px; }
+.chat .msg-sticker .art { display: block; }
+.chat-pick { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 16px; background: var(--g-glass, #120b33c7); }
+.chat-stickers { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.chat-sticker { display: grid; place-items: center; aspect-ratio: 1; border: 0; border-radius: 12px; background: #ffffff14; padding: 2px; }
+.chat-sticker:active { transform: scale(0.92); }
+.chat-phrases { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.chat-phrase { min-height: 38px; padding: 6px 10px; border: 1px solid #ffd35c55; border-radius: 12px; background: #2a2433; color: #fff;
+  font: 500 14px/1.2 var(--font); text-align: left; }
+.chat-phrase:active { transform: scale(0.97); background: #3a3346; }

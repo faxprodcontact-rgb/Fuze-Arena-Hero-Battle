@@ -83,7 +83,12 @@ export interface GuildWarState {
 
 export interface ChatMessage {
   from: string;
-  text: string;
+  /** Le texte d'un ancien message (avant le 29/11) ; les nouveaux n'ont qu'une phrase toute faite ou un autocollant. */
+  text?: string;
+  /** Une phrase toute faite (core/data/chat.ts), montrée dans la langue de celui qui lit. */
+  say?: string;
+  /** Un autocollant (un picto). */
+  sticker?: string;
   at: number;
   me?: boolean;
 }
