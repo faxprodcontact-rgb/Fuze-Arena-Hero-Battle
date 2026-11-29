@@ -72,3 +72,11 @@ Fait en v0.83.0. Mesure : `simulations/mesure-combat.mjs` (voir `docs/methodes.m
    venaient d'une spéciale décidée pendant le geste d'avant du même combattant. Avec la règle : 22,7 s (−31 %). Les règles
    attendent toujours dès 2 coups en file ou une attaque qui en montre déjà 2 : jamais 3 gestes d'affilée en retard. Si
    c'était faux : une spéciale peut partir jusqu'à environ 1 s après sa décision (barres et chutes attendent le coup).
+4. **Relecture indépendante (29/11 au soir)** : deux corrections. (a) Une attaque et une spéciale décidées au même tour
+   des règles pouvaient mettre 3 coups en attente chez un combattant : la règle est devenue « au plus UN coup en attente »
+   (`MAX_WAIT`, deux attaques regroupées comptant pour un), vérifiée sur chaque tour avant de le montrer (`fits`) ; un
+   tour qui ne tient pas est gardé de côté (`held`) et les règles l'attendent. `holdsRules` est retiré. Mesure : 23,8 s
+   (−28 %) au lieu de 22,7 s. (b) La sécurité de `killLater` passe de 2,4 s à 6 s : avec les règles en avance, la cible
+   tombait souvent avant le coup qui la tue. Laissés pour plus tard (petits) : cartes des héros grisées avant la chute du
+   corps, pictos d'effets et énergie qui suivent les règles (un peu en avance) ; type `Pending.e` plus large que
+   nécessaire.

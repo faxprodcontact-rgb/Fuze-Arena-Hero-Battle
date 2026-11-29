@@ -101,7 +101,7 @@ Rapport de la revue : https://claude.ai/artifact/7yfjBYX7RUkG2NZtVE7Eze (son tab
 - **Idées acceptées** : calendrier d'événements avec rotation automatique ; notifications « Ton butin est plein » ;
   la défaite qui montre sa cause (un signe muet et un bouton de correction, seulement les causes sûres) ; des sorts
   spéciaux plus fluides (une image par spéciale chargée juste avant, toutes les planches de combat à réexporter).
-  « Combats courts et coups forts » : réexpliqué, en attente de sa réponse.
+  « Combats courts et coups forts » : accepté et fait (v0.83.0).
 - **Grand réglage avant la bêta** : régler tous les jours, pas seulement les 30 premiers.
 
 ## Reste à faire

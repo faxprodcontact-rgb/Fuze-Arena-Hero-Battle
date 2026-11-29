@@ -51,14 +51,38 @@ export function absorb(waiting: Pending, next: BattleEvent): boolean {
 }
 
 /**
- * La file d'un combattant oblige-t-elle les règles à attendre l'écran ? Oui dès 2 coups en file, ou une attaque qui en
- * montre déjà 2 : jamais plus de 2 gestes d'affilée en retard (29/11, le propriétaire : « les personnages tapent 3 fois
- * d'affilée »). Non pour une attaque seule (la suivante la rejoindra) ni pour une spéciale seule : elle attend presque
- * toujours la fin du geste d'avant du même combattant, et arrêter les règles pendant ce temps allongeait le combat
- * (mesure du 29/11 : 11 s d'attente sur 28 s).
+ * Au plus UN coup en attente par combattant (deux attaques regroupées comptent pour un) : jamais plus de 2 gestes
+ * d'affilée en retard (29/11, le propriétaire : « les personnages tapent 3 fois d'affilée » quand on les laissait prendre
+ * du retard). Revue du 29/11 : une attaque et une spéciale décidées au même tour des règles en mettaient 3 ; d'où `fits`.
  */
-export function holdsRules(wait: readonly Pending[]): boolean {
-  if (wait.length > 1) return true;
-  const p = wait[0];
-  return !!p && p.e.type === 'attack' && !canAbsorb(p);
+export const MAX_WAIT = 1;
+
+/** Met un coup dans la file d'un combattant : il rejoint l'attaque qui attend si possible (renvoie vrai), sinon il suit. */
+export function enqueue(wait: Pending[], e: BattleEvent, speed: number): boolean {
+  const last = wait[wait.length - 1];
+  if (last && absorb(last, e)) return true;
+  wait.push({ e, speed });
+  return false;
+}
+
+/**
+ * Les coups d'un tour des règles tiennent-ils dans les files (sans les changer) ? Non si un combattant qui a déjà un coup
+ * en attente en aurait plus de MAX_WAIT : l'écran garde alors ce tour de côté (fight-view.ts) et les règles attendent
+ * qu'il commence son coup. Une file vide accepte tout le tour (sinon on pourrait rester bloqué).
+ */
+export function fits(lanes: ReadonlyMap<string, readonly Pending[]>, events: readonly BattleEvent[]): boolean {
+  const sim = new Map<string, Pending[]>();
+  for (const e of events) {
+    if (e.type !== 'attack' && e.type !== 'skill') continue;
+    let w = sim.get(e.source);
+    if (!w) {
+      const start = lanes.get(e.source) ?? [];
+      if (!start.length) continue; // file vide : tout le tour passe
+      w = start.map((p) => ({ ...p }));
+      sim.set(e.source, w);
+    }
+    enqueue(w, e, 1);
+    if (w.length > MAX_WAIT) return false;
+  }
+  return true;
 }

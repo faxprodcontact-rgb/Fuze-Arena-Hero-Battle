@@ -19,7 +19,7 @@ import { battleLook, heroArt, isBigBoss, monsterArtId, type Look } from './look'
 import { HERO_X } from './scenes';
 import { themeColor } from './theme';
 import { artUrl } from './art-url';
-import { absorb, holdsRules, type Pending } from './merge-hits';
+import { enqueue, fits, type Pending } from './merge-hits';
 
 export const W = 720;
 /** La police des combats (la même que les titres des menus) : une seule graisse, ne jamais demander « bold ». */
@@ -252,6 +252,7 @@ export abstract class FightScene extends Phaser.Scene {
       this.away.clear();
       this.landAt.clear();
       this.queue.length = 0;
+      this.held = null;
       this.strikesEnd = 0;
     }
     for (const [id, v] of this.views) {
@@ -380,6 +381,8 @@ export abstract class FightScene extends Phaser.Scene {
   private away = new Map<string, number>();
   /** Fin du dernier coup lancé : une nouvelle vague, un duel ou la fin attendent qu'il soit joué. */
   private strikesEnd = 0;
+  /** Un tour des règles qui ne tient pas dans les files (merge-hits.ts `fits`) : montré dès qu'il tient. */
+  private held: { events: BattleEvent[]; speed: number } | null = null;
 
   /**
    * Fait avancer le combat. Tous ensemble (`together`) : les règles avancent au rythme du temps, chaque coup est joué
@@ -447,53 +450,68 @@ export abstract class FightScene extends Phaser.Scene {
     // les barres de vie rattrapent les règles (brûlures, etc.), sauf celles qu'un coup en route ou en file va toucher
     const coming = this.waitingTargets();
     for (const [id, v] of this.views) if (now >= (this.hitBy.get(id) ?? 0) && !coming.has(id)) v.hp = v.unit.hp;
-    if (this.lagging()) return;
+    // un tour des règles gardé de côté (il mettait un 2e coup en attente chez un combattant) : il passe dès qu'il tient,
+    // et les règles l'attendent jusque-là
+    if (this.held) {
+      if (!fits(this.waits(), this.held.events)) return;
+      const h = this.held;
+      this.held = null;
+      if (this.playStep(h.events, h.speed)) return;
+    }
     this.stepAcc = Math.min(this.stepAcc + delta * speed, 1000);
-    while (this.stepAcc >= TICK_MS && !this.battle.over && !this.lagging()) {
+    while (this.stepAcc >= TICK_MS && !this.battle.over) {
       this.stepAcc -= TICK_MS;
       const events = this.battle.step();
-      const cut = events.findIndex((e) => FightScene.HOLD.has(e.type));
-      this.handle(cut < 0 ? events : events.slice(0, cut), speed);
-      if (cut >= 0) {
-        for (const e of events.slice(cut)) this.queue.push({ e, speed });
+      // Combats courts et coups forts (29/11, décision du propriétaire, merge-hits.ts) : les règles n'attendent plus
+      // l'écran tant que chaque combattant a de la place (au plus un coup en attente, deux attaques regroupées comptant
+      // pour un) ; sinon ce tour est gardé de côté (revue du 29/11 : attaque + spéciale au même tour en mettaient 3).
+      if (!fits(this.waits(), events)) {
+        this.held = { events, speed };
+        this.stepAcc = 0;
+        break;
+      }
+      if (this.playStep(events, speed)) {
         this.stepAcc = 0;
         break;
       }
     }
   }
 
-  /** Tous ensemble : il tombe quand les coups qui le visent sont joués (au plus 2,5 s après sa mort dans les règles). */
-  private killLater(v: View, tries = 0) {
-    if (v.dying || v.unit.hp > 0) return;
-    const id = v.unit.id;
-    const coming = (this.hitBy.get(id) ?? 0) > this.time.now || [...this.lanes.values()].some((l) => l.wait.some((q) => {
-      const e = q.e as Extract<BattleEvent, { type: 'attack' | 'skill' }>;
-      return e.type === 'attack' ? e.hit.target === id : e.hits.some((h) => h.target === id);
-    }));
-    if (coming && tries < 30) this.time.delayedCall(80, () => this.killLater(v, tries + 1));
-    else this.kill(v);
+  /** Un tour des règles passe à l'écran ; une vague, un duel ou la fin (et ce qui suit) attendent les coups en route.
+   * Renvoie vrai si quelque chose attend. */
+  private playStep(events: BattleEvent[], speed: number): boolean {
+    const cut = events.findIndex((e) => FightScene.HOLD.has(e.type));
+    this.handle(cut < 0 ? events : events.slice(0, cut), speed);
+    if (cut < 0) return false;
+    for (const e of events.slice(cut)) this.queue.push({ e, speed });
+    return true;
   }
 
   /**
-   * L'affichage a pris trop de retard : les règles l'attendent. Combats courts et coups forts (29/11, décision du
-   * propriétaire, merge-hits.ts `holdsRules`) : une attaque seule en file n'arrête pas les règles (la suivante du même
-   * combattant la rejoindra : un geste, la somme des dégâts), une spéciale seule non plus ; deux coups en file, ou une
-   * attaque qui en montre déjà deux, oui.
+   * Tous ensemble : il tombe quand les coups qui le visent sont joués. Sécurité : au plus 6 s après sa mort dans les
+   * règles (revue du 29/11 : à 2,4 s, il tombait souvent avant le coup qui le tue, les règles n'attendant plus l'écran).
    */
-  private lagging(): boolean {
-    for (const l of this.lanes.values()) if (holdsRules(l.wait)) return true;
-    return false;
+  private killLater(v: View, tries = 0) {
+    if (v.dying || v.unit.hp > 0) return;
+    const coming = (this.hitBy.get(v.unit.id) ?? 0) > this.time.now || this.waitingTargets().has(v.unit.id);
+    if (coming && tries < 75) this.time.delayedCall(80, () => this.killLater(v, tries + 1));
+    else this.kill(v);
   }
 
-  /** Les combattants visés par un coup encore en file (leur barre attend ce coup). */
+  /** Les files d'attente des combattants (merge-hits.ts `fits`). */
+  private waits(): Map<string, Pending[]> {
+    return new Map([...this.lanes].map(([id, l]) => [id, l.wait]));
+  }
+
+  /** Les combattants visés par un coup encore en file ou dans un tour gardé de côté (leur barre attend ce coup). */
   private waitingTargets(): Set<string> {
     const out = new Set<string>();
-    for (const l of this.lanes.values()) {
-      for (const q of l.wait) {
-        const e = q.e as Extract<BattleEvent, { type: 'attack' | 'skill' }>;
-        for (const h of e.type === 'attack' ? [e.hit] : e.hits) out.add(h.target);
-      }
-    }
+    const add = (e: BattleEvent) => {
+      if (e.type === 'attack') out.add(e.hit.target);
+      else if (e.type === 'skill' || e.type === 'passive' || e.type === 'tick') for (const h of e.hits) out.add(h.target);
+    };
+    for (const l of this.lanes.values()) for (const q of l.wait) add(q.e);
+    for (const e of this.held?.events ?? []) add(e);
     return out;
   }
 
@@ -504,9 +522,7 @@ export abstract class FightScene extends Phaser.Scene {
   private strike(e: Extract<BattleEvent, { type: 'attack' | 'skill' }>, speed: number) {
     const lane = this.lanes.get(e.source) ?? { free: 0, wait: [] };
     this.lanes.set(e.source, lane);
-    const last = lane.wait[lane.wait.length - 1];
-    if (last && absorb(last, e)) this.mergedHits.add((last.e as Extract<BattleEvent, { type: 'attack' }>).hit);
-    else lane.wait.push({ e, speed });
+    if (enqueue(lane.wait, e, speed)) this.mergedHits.add((lane.wait[lane.wait.length - 1]!.e as Extract<BattleEvent, { type: 'attack' }>).hit);
     this.playLanes(this.time.now);
   }
 
