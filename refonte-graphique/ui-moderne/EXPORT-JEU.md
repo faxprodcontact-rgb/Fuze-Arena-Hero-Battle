@@ -25,6 +25,20 @@ Pourquoi pas autre chose : animer le dessin vectoriel en direct dans le jeu (SVG
 au téléphone et demanderait de réécrire chaque `anim.py` en TypeScript ; une vidéo par personnage interdit de séparer
 le personnage, l'impact et le projectile. La planche garde la mémoire sous contrôle et réutilise tout ce qui marche.
 
+### La spéciale sur sa propre planche (29/11/2026)
+
+Demande acceptée par le propriétaire (revue du 29/11) : des spéciales plus fluides. Depuis le 29/11, l'outil écrit
+**deux planches** : `<id>.webp` (repos et attaque, chargée avec le combat) et `<id>-s.webp` (la spéciale seule).
+`jeu.json` / `vecto-anim.ts` portent ses cases dans `spe` (`size`, `frames`) ; les numéros de `anims.speciale`
+(`f`, `cible`, `proj`, `retour`, `rayon`) visent ces cases-là. La spéciale est rendue à **12 images/s, 14 autour du
+coup** (échelle `SPE_FPS` : si sa planche dépasse 4,2 Mo, l'outil la refait à 10/14, puis 8/13, 7/12, 6/12 ; les
+`fps` de la spéciale écrits dans `jeu.py` ne sont plus lus). Avant : 4 à 6 images/s, serrées avec le repos.
+
+Au combat (`hd-fight.ts`) : la planche de la spéciale se charge quand la jauge d'énergie passe la moitié
+(`wantSpecial`, appelé par `fight-view.ts`), et elle est retirée de la mémoire 400 ms après le sort (`useSpecial`).
+Si elle n'est pas arrivée (ou introuvable, comme sur la copie claude.ai qui n'a pas la place de la porter), le sort se
+joue avec les images de l'attaque, avec son éclat, ses chiffres et ses soins. `bords_combat.py` lit les deux planches.
+
 ### Budget mémoire (OBLIGATOIRE : l'iPhone a déjà planté par manque de mémoire graphique)
 
 **Au plus 4,2 Mo de mémoire graphique par planche** (largeur × hauteur × 4 octets ; 2048 × 512), comme le pixel art

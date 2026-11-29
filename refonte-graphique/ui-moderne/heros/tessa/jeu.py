@@ -25,3 +25,6 @@ JEU = {
     'speciale': dict(genre='sort', coup=A.S_HIT, cible=(A.IMPACT[0], A.FOE[1]), charge=(120, A.SREL - 20),
                      coupe=lambda t: 140 if t >= A.S_EAGLE - 60 else None),
 }
+
+# 29/11 : vue élargie, une traînée de l'attaque de base touchait le bord (bords_combat.py)
+JEU['vue'] = (-26, -42, 326, 163.125)

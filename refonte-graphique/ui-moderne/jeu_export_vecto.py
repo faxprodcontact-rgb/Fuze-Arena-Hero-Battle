@@ -56,6 +56,10 @@ FX_MAX = 150         # un effet plus large ou plus haut que ça (pixels du dessi
 POSE_IMAGES = 8      # images du repos (une boucle : ~4 i/s, la respiration est lente)
 FPS = 6              # images par seconde des coups, loin du coup…
 FPS_COUP = 14        # …et autour du coup (de COUP_AVANT ms avant à COUP_APRES ms après) : le geste qui compte reste fluide
+# 29/11 : la SPÉCIALE a sa propre planche (<id>-s.webp, chargée par le jeu juste avant le sort, retirée après) : elle ne
+# se serre plus avec le repos et l'attaque, et passe de 4-6 à 12-14 images par seconde. Si sa planche dépasse le budget,
+# l'outil la refait en descendant cette échelle (images par seconde loin du coup, autour du coup).
+SPE_FPS = [(12, 14), (10, 14), (8, 13), (7, 12), (6, 12)]
 COUP_AVANT, COUP_APRES = 180, 260
 SAME = 4.0           # deux images de suite plus proches que ça (écart moyen sur les pixels peints, sur 255) n'en font qu'une
 
@@ -427,14 +431,10 @@ def index_at(ts, t):
 def export_one(folder, voir=None, allege=0):
     jm = load_jeu(folder)
     A, D, J = jm.ANIM, jm.DESSIN, dict(jm.JEU)
-    if allege:
-        # l'éclat a fait dépasser le budget mémoire : la spéciale perd des images (loin du coup d'abord), puis le repos
-        sp_ = dict(J['speciale'])
-        sp_['fps'] = min(sp_.get('fps', FPS), (5, 4, 4, 3)[min(allege, 4) - 1])
-        sp_['fps_coup'] = min(sp_.get('fps_coup', FPS_COUP), (12, 11, 10, 9)[min(allege, 4) - 1])
-        J['speciale'] = sp_
-        if allege >= 3:
-            J['pose'] = dict(J['pose'], images=max(6, J['pose'].get('images', POSE_IMAGES) - 2 * (allege - 2)))
+    # la spéciale, sur sa propre planche : 12-14 images par seconde (moins si sa planche dépasse le budget : `allege`)
+    sp_ = dict(J['speciale'])
+    sp_['fps'], sp_['fps_coup'] = SPE_FPS[min(allege, len(SPE_FPS) - 1)]
+    J['speciale'] = sp_
     cid = jm.ID
     name = os.path.basename(folder)
     up = J.get('up', UP)
@@ -681,10 +681,13 @@ def export_one(folder, voir=None, allege=0):
     rimgs = {w: q['rjob'].run() for w, q in plan.items() if 'rjob' in q}      # les jets (`rayon`)
 
     # ---- 2) rogner, dédoublonner, ranger
-    cells = []          # (image PIL, ax, ay) ax, ay en pixels du dessin
-    seen = {}
+    # deux planches : 'main' (repos, attaque) et 'spe' (la spéciale) ; chaque case : (image PIL, ax, ay), ax, ay en
+    # pixels du dessin
+    pools = {'main': ([], {}), 'spe': ([], {})}
+    cur = ['main']
 
     def add_cell(arr, anchor, v=view):
+        cells, seen = pools[cur[0]]
         c = crop(arr)
         if c is None:
             return -1
@@ -709,6 +712,7 @@ def export_one(folder, voir=None, allege=0):
 
     meta_anims = {}
     for which, p in plan.items():
+        cur[0] = 'spe' if which == 'speciale' else 'main'
         cfg = p['cfg']
         ts = p['ts'] + [p['dur']]
         ms = [ts[i + 1] - ts[i] for i in range(len(ts) - 1)]
@@ -808,7 +812,7 @@ def export_one(folder, voir=None, allege=0):
             name, which, len(keep), len(p['frames']), int(sum(dur)), a.get('coup', '-')))
 
     # ---- mesures du corps au repos (ombre, barre de vie, carrure)
-    im0, ax0, ay0 = cells[meta_anims['pose']['f'][0]]
+    im0, ax0, ay0 = pools['main'][0][meta_anims['pose']['f'][0]]
     al = np.asarray(im0)[:, :, 3]
     hpx, wpx = al.shape
     top = round(-ay0, 1)
@@ -819,55 +823,66 @@ def export_one(folder, voir=None, allege=0):
     lc = np.nonzero(low.any(axis=0))[0]
     sol = [round(ax0 + lc.min() / up, 1), round(ax0 + (lc.max() + 1) / up, 1)] if len(lc) else [-30, 30]
 
-    # ---- la planche : rangées, les plus hautes d'abord
-    order = sorted(range(len(cells)), key=lambda i: -cells[i][0].height)
+    # ---- les planches : rangées, les plus hautes d'abord
+    def pack_sheet(cells, out_img):
+        order = sorted(range(len(cells)), key=lambda i: -cells[i][0].height)
 
-    def pack(maxw):
-        x = y = rowh = width = 0
-        pos = {}
-        for i in order:
-            im = cells[i][0]
-            if x + im.width + PAD > maxw:
-                x, y, rowh = 0, y + rowh + PAD, 0
-            pos[i] = (x, y)
-            x += im.width + PAD
-            width = max(width, x)
-            rowh = max(rowh, im.height)
-        return width * (y + rowh), pos, width, y + rowh
-    # la largeur (de 1024 à 2048) qui donne la planche la plus petite (la mémoire = largeur × hauteur)
-    widest = max(c[0].width for c in cells) + PAD
-    _, pos, width, height = min((pack(w) for w in range(max(1024, widest), SHEET_MAX + 1, 128)), key=lambda r: r[0])
-    if height > SHEET_MAX or width * height * 4 / 1e6 > MEM_STOP:
-        sys.exit('%s : la planche ferait %d × %d (%.1f Mo de mémoire graphique, refus au-delà de %.1f) : baisser fps, '
-                 'images ou up dans jeu.py' % (name, width, height, width * height * 4 / 1e6, MEM_STOP))
-    sheet = Image.new('RGBA', (width, height))
-    for i, (im, ax, ay) in enumerate(cells):
-        sheet.paste(im, pos[i])
-    os.makedirs(OUT_ART, exist_ok=True)
+        def pack(maxw):
+            x = y = rowh = width = 0
+            pos = {}
+            for i in order:
+                im = cells[i][0]
+                if x + im.width + PAD > maxw:
+                    x, y, rowh = 0, y + rowh + PAD, 0
+                pos[i] = (x, y)
+                x += im.width + PAD
+                width = max(width, x)
+                rowh = max(rowh, im.height)
+            return width * (y + rowh), pos, width, y + rowh
+        # la largeur (de 1024 à 2048) qui donne la planche la plus petite (la mémoire = largeur × hauteur)
+        widest = max(c[0].width for c in cells) + PAD
+        _, pos, width, height = min((pack(w) for w in range(max(1024, widest), SHEET_MAX + 1, 128)), key=lambda r: r[0])
+        if height > SHEET_MAX or width * height * 4 / 1e6 > MEM_STOP:
+            sys.exit('%s : la planche %s ferait %d × %d (%.1f Mo de mémoire graphique, refus au-delà de %.1f) : baisser fps, '
+                     'images ou up dans jeu.py' % (name, os.path.basename(out_img), width, height, width * height * 4 / 1e6, MEM_STOP))
+        sheet = Image.new('RGBA', (width, height))
+        for i, (im, ax, ay) in enumerate(cells):
+            sheet.paste(im, pos[i])
+        os.makedirs(OUT_ART, exist_ok=True)
+        sheet.save(out_img, 'WEBP', quality=90, alpha_quality=95, method=6)
+        frames = [[pos[i][0], pos[i][1], im.width, im.height, ax, ay] for i, (im, ax, ay) in enumerate(cells)]
+        return sheet, frames, width, height
+
     out_img = os.path.join(OUT_ART, '%s.webp' % cid)
-    sheet.save(out_img, 'WEBP', quality=90, alpha_quality=95, method=6)
-    frames = [[pos[i][0], pos[i][1], im.width, im.height, ax, ay] for i, (im, ax, ay) in enumerate(cells)]
-    meta = dict(name=name, up=up, top=top, avant=avant, sol=sol, size=[width, height], frames=frames, anims=meta_anims)
+    out_spe = os.path.join(OUT_ART, '%s-s.webp' % cid)
+    sheet, frames, width, height = pack_sheet(pools['main'][0], out_img)
+    ssheet, sframes, swidth, sheight = pack_sheet(pools['spe'][0], out_spe)
+    meta = dict(name=name, up=up, top=top, avant=avant, sol=sol, size=[width, height], frames=frames,
+                spe=dict(size=[swidth, sheight], frames=sframes), anims=meta_anims)
     json.dump(meta, open(os.path.join(folder, 'jeu.json'), 'w'), separators=(',', ':'))
     mb = width * height * 4 / 1e6
-    report.append('%s : planche %d × %d (%d images, %d ko) : %.1f Mo de mémoire graphique (budget %.1f Mo)%s' % (
-        name, width, height, len(cells), os.path.getsize(out_img) // 1024, mb, MEM_MAX,
-        '\n  ATTENTION : BUDGET MÉMOIRE DÉPASSÉ (iPhone) : baisser fps / images / up dans jeu.py, ou retirer des effets'
-        if mb > MEM_MAX else ''))
+    smb = swidth * sheight * 4 / 1e6
+    for lab, path, w_, h_, n_, m_ in (('planche', out_img, width, height, len(frames), mb),
+                                      ('planche de la spéciale', out_spe, swidth, sheight, len(sframes), smb)):
+        report.append('%s : %s %d × %d (%d images, %d ko) : %.1f Mo de mémoire graphique (budget %.1f Mo)%s' % (
+            name, lab, w_, h_, n_, os.path.getsize(path) // 1024, m_, MEM_MAX,
+            '\n  ATTENTION : BUDGET MÉMOIRE DÉPASSÉ (iPhone) : baisser fps / images / up dans jeu.py, ou retirer des effets'
+            if m_ > MEM_MAX else ''))
     if voir:
-        control_sheet(voir, name, meta, sheet, sview, feet, grd, plan)
+        control_sheet(voir, name, meta, {'main': sheet, 'spe': ssheet}, sview, feet, grd, plan)
     shutil.rmtree(tmp, ignore_errors=True)
     D.build = cap.orig
-    if allege:
-        report.append('%s : allégé (niveau %d : spéciale à %s/%s images par seconde, repos %d images) pour l’éclat' % (
-            name, allege, J['speciale']['fps'], J['speciale']['fps_coup'], J['pose'].get('images', POSE_IMAGES)))
+    report.append('%s : spéciale à %s/%s images par seconde%s' % (
+        name, J['speciale']['fps'], J['speciale']['fps_coup'], ' (allégée, niveau %d)' % allege if allege else ''))
     print('\n'.join(report))
-    return mb, ec is not None
+    if mb > MEM_MAX:
+        print('%s : ATTENTION, la planche du repos et de l’attaque dépasse le budget' % name)
+    return smb, True
 
 
 # ======================================================================== planche de contrôle
 
-def control_sheet(out_dir, name, meta, sheet, view, feet, grd, plan):
+def control_sheet(out_dir, name, meta, sheets, view, feet, grd, plan):
     """Chaque image comme au combat : le personnage en place (ligne verte = sol, croix = pieds), en ROUGE ce qui est
     posé sur la cible (à sa place imaginée par l'animation), en BLEU le projectile, COUP / charge écrits."""
     os.makedirs(out_dir, exist_ok=True)
@@ -879,10 +894,13 @@ def control_sheet(out_dir, name, meta, sheet, view, feet, grd, plan):
     except OSError:
         font = ImageFont.load_default()
 
+    cur = {}
+
     def put(canvas, idx, anchor, tint=None):
         if idx < 0:
             return
-        x, y, w, h, ax, ay = meta['frames'][idx]
+        sheet = cur['sheet']
+        x, y, w, h, ax, ay = cur['frames'][idx]
         im = sheet.crop((x, y, x + w, y + h)).resize((max(1, int(w / up * S)), max(1, int(h / up * S))), Image.LANCZOS)
         if tint:
             a = np.asarray(im).copy()
@@ -895,6 +913,9 @@ def control_sheet(out_dir, name, meta, sheet, view, feet, grd, plan):
     rows = []
     for which, a in meta['anims'].items():
         cfg = plan[which]['cfg']
+        spe = which == 'speciale' and 'spe' in meta
+        cur['sheet'] = sheets['spe' if spe else 'main']
+        cur['frames'] = meta['spe']['frames'] if spe else meta['frames']
         cells = []
         for i, f in enumerate(a['f']):
             c = Image.new('RGBA', (W, H), (60, 50, 84, 255))

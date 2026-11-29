@@ -15,3 +15,6 @@ JEU = {
 }
 # la vue élargie (27/11) : des images touchaient son bord et étaient coupées net (bords_combat)
 JEU['vue'] = (-30, -26, 267, 166)
+
+# 29/11 : vue élargie, une traînée de l'attaque de base touchait le bord (bords_combat.py)
+JEU['vue'] = (-30, -26, 267, 188)

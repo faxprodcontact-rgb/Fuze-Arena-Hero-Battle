@@ -11,12 +11,13 @@ view = tuple(JE.get('vue', getattr(A, 'VIEW')))
 feet = JE.get('pieds', getattr(D, 'FEET'))
 js = json.load(open(os.path.join(folder, 'jeu.json')))
 up = js['up']
-fr = js['frames']
 out = []
 grd = JE.get('sol', getattr(D, 'GRD', feet[1]))
 for an, a in js['anims'].items():
     # la spéciale est rendue dans une vue élargie (l'éclat, 28/11) ; ce qui est sur la cible aussi (posé à `cible`, sol)
     v = J.vue_speciale(view, JE['speciale']) if an == 'speciale' else view
+    # la spéciale a sa propre planche depuis le 29/11 (<id>-s.webp)
+    fr = js['spe']['frames'] if an == 'speciale' and 'spe' in js else js['frames']
     av = a.get('avance') or [0] * len(a['f'])
     cells = [(i, f, (feet[0] + (av[i] if i < len(av) else 0), feet[1]), '') for i, f in enumerate(a['f'])]
     if 'cible' in a and 'cible' in JE[an if an != 'pose' else 'attaque']:

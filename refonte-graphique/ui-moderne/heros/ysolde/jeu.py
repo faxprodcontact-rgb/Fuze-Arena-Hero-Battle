@@ -46,3 +46,6 @@ JEU = {
                      vol=lambda t, x, y, couche, el: abs(x - vortex_x(t)) < 40, coupe=140, cible_des=A.S_ENGULF,
                      projectile=tourbillon, proj_images=3, proj_ms=[70, 70, 70]),
 }
+
+# 29/11 : vue élargie, une traînée de l'attaque de base touchait le bord (bords_combat.py)
+JEU['vue'] = (-30.0, -24.0, 300.0, 148.5)

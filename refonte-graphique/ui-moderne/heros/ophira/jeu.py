@@ -26,3 +26,6 @@ JEU = {
     'speciale': dict(genre='rayon', rayon=(A.SP_GAZE[0], A.SP_GAZE[1] + 260), coup=A.SP_GAZE[1], cible=(A.FOE[0], A.GR - 44),
                      bouche=YEUX, coupe=lambda t: 200 if t < A.SP_GAZE[1] - 30 else 185, charge=(40, A.SP_GAZE[0])),
 }
+
+# 29/11 : vue élargie, une traînée de l'attaque de base touchait le bord (bords_combat.py)
+JEU['vue'] = (-26, -26, 303, 150)
