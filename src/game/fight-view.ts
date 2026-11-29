@@ -1,5 +1,6 @@
 // Base commune des scènes de combat (combat, accueil, aperçu d'une compétence) : le décor animé du clan, les
 // personnages animés (planches vectorielles) et leurs coups (hd-fight.ts), les chiffres, les barres de vie.
+import { EVEN } from './hd-tempo';
 import Phaser from 'phaser';
 import type { Battle } from '../core/battle/engine';
 import { ENERGY_MAX, TICK_MS, type BattleEvent, type Hit, type SkillDef, type Slot, type Unit } from '../core/battle/types';
@@ -244,6 +245,7 @@ export abstract class FightScene extends Phaser.Scene {
       this.lanes.clear();
       this.hitBy.clear();
       this.away.clear();
+      this.landAt.clear();
       this.queue.length = 0;
       this.strikesEnd = 0;
     }
@@ -365,6 +367,8 @@ export abstract class FightScene extends Phaser.Scene {
   private lanes = new Map<string, { free: number; wait: { e: BattleEvent; speed: number }[] }>();
   /** Par combattant : un coup qui le vise est en route jusqu'à ce moment (sa barre attend le coup, sans suivre les règles). */
   private hitBy = new Map<string, number>();
+  /** Par combattant : un coup lancé sur lui le touche à ce moment (il ne part pas frapper avant). */
+  private landAt = new Map<string, number>();
   /** Par combattant : il est parti frapper au corps à corps (loin de sa place) jusqu'à ce moment. */
   private away = new Map<string, number>();
   /** Fin du dernier coup lancé : une nouvelle vague, un duel ou la fin attendent qu'il soit joué. */
@@ -427,6 +431,7 @@ export abstract class FightScene extends Phaser.Scene {
           this.lanes.clear();
           this.hitBy.clear();
           this.away.clear();
+          this.landAt.clear();
           return;
         }
       }
@@ -435,7 +440,7 @@ export abstract class FightScene extends Phaser.Scene {
     // les barres de vie rattrapent les règles (brûlures, etc.), sauf celles qu'un coup en route va toucher
     for (const [id, v] of this.views) if (now >= (this.hitBy.get(id) ?? 0)) v.hp = v.unit.hp;
     // l'affichage prend du retard (un coup attend que sa cible revienne à sa place) : les règles l'attendent
-    if ([...this.lanes.values()].some((l) => l.wait.length >= 2)) return;
+    if ([...this.lanes.values()].some((l) => l.wait.length >= 3)) return;
     this.stepAcc = Math.min(this.stepAcc + delta * speed, 1000);
     while (this.stepAcc >= TICK_MS && !this.battle.over) {
       this.stepAcc -= TICK_MS;
@@ -486,7 +491,7 @@ export abstract class FightScene extends Phaser.Scene {
           const t = this.views.get(h.target);
           return t && t.unit.side !== src.unit.side && !t.dying && now < (this.away.get(h.target) ?? 0);
         });
-        if (foesAway || (genre === 'melee' && now < (this.hitBy.get(id) ?? 0))) continue;
+        if (foesAway || (genre === 'melee' && now < (this.landAt.get(id) ?? 0))) continue;
       }
       lane.wait.shift();
       // la vitesse choisie par le joueur (×1, ×2, ×3), sans autre accélération (demande du 29/11 : « garde la vitesse d'avant »)
@@ -501,6 +506,9 @@ export abstract class FightScene extends Phaser.Scene {
       lane.free = now + Math.max(0, ms - 120 / sp);
       this.strikesEnd = Math.max(this.strikesEnd, now + ms);
       for (const h of hits) this.hitBy.set(h.target, Math.max(this.hitBy.get(h.target) ?? 0, now + ms));
+      // le moment où le coup touche (attaque de base : vers EVEN.hit, hd-tempo.ts ; spéciale : vers les 2/3)
+      const land = now + (e.type === 'attack' ? Math.min(ms, (EVEN.hit * 1.15) / sp) : ms * 0.7);
+      for (const h of hits) this.landAt.set(h.target, Math.max(this.landAt.get(h.target) ?? 0, land));
     }
   }
 
