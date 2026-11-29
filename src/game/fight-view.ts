@@ -308,6 +308,8 @@ export abstract class FightScene extends Phaser.Scene {
       const kinds = [...new Set(u.statuses.map((x) => x.kind))].sort((a, b) => STATUS_ORDER.indexOf(a) - STATUS_ORDER.indexOf(b));
       v.fx.sync(u.hp > 0 ? kinds : [], u.hp > 0 && u.shield > 0);
       if (v.hd) v.hd.poseRate = kinds.includes('slow') ? 0.5 : 1;
+      // la spéciale approche : sa planche se charge (29/11 : une planche par spéciale, chargée juste avant le sort)
+      if (v.hd && u.hp > 0 && u.energy >= ENERGY_MAX / 2) v.hd.wantSpecial();
       // empoisonné : le dessin verdit un peu ; ralenti : il bleuit un peu
       const base = kinds.includes('poison') ? 0xcdf5b4 : kinds.includes('slow') ? 0xc4d8ff : undefined;
       if (base !== v.baseTint) {

@@ -70,3 +70,6 @@ JEU = {
                      depuis=front(TIR) - 24, coupe=175, bouche=(front(TIR), A.GR), projectile=vague, rase=1,
                      charge=(100 * A.K, A.SP_WIND)),
 }
+
+# 29/11 : spéciale plus fluide (sa propre planche) : une image de plus touchait le bord, vue de la spéciale élargie
+JEU['speciale'] = dict(JEU['speciale'], eclat=dict(JEU['speciale'].get('eclat') or {}, marge=70))

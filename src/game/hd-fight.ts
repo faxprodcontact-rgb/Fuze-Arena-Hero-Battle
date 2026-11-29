@@ -10,7 +10,7 @@ import { VECTO_ANIM } from './vecto-anim';
 import { VECTO_FX } from './vecto-fx';
 import { meleeTempo, plainTempo, tirTempo } from './hd-tempo';
 import { artUrl } from './art-url';
-import { needImage } from './texture-budget';
+import { forgetImage, needImage } from './texture-budget';
 
 type Rect = readonly number[];
 /** Une animation exportée (voir l'en-tête de vecto-anim.ts). */
@@ -48,6 +48,8 @@ interface Char {
   avant?: number;
   sol: readonly number[];
   frames: readonly Rect[];
+  /** La planche de la spéciale (29/11 : art/vecto/jeu/<id>-s.webp, chargée juste avant le sort ; ses cases). */
+  spe?: { size: readonly number[]; frames: readonly Rect[] };
   anims: { pose: Anim; attaque: Anim; speciale: Anim };
 }
 interface Fx {
@@ -92,8 +94,17 @@ export interface HdHost {
   feetY: number;
 }
 
+/** Les planches de spéciale introuvables (la copie claude.ai n'a pas la place de les porter : 511 fichiers au plus) :
+ * on ne les redemande pas, la spéciale se joue alors avec les images de l'attaque. */
+const missing = new Set<string>();
+/** Les planches de spéciale demandées, pas encore arrivées. */
+const pending = new Set<string>();
+const watched = new WeakSet<object>();
+
 /** Charge la planche d'un personnage HD (et, pour un sort d'équipe, les effets reçus de son élément). */
 export function loadHd(scene: Phaser.Scene, id: string, element: Element) {
+  // une demande d'un combat précédent, perdue en route (scène fermée avant l'arrivée) : on pourra redemander
+  pending.delete(`hds-${id}`);
   needImage(scene, `hd-${id}`, artUrl(`art/vecto/jeu/${id}.webp`));
   if (CHARS[id]?.anims.speciale.genre === 'equipe') {
     for (const key of Object.keys(FXS)) {
@@ -216,7 +227,8 @@ function glowTexture(scene: Phaser.Scene): string {
   return key;
 }
 
-type Play = { name: keyof Char['anims']; ms: number[]; i: number; t: number; loop: boolean; onFrame?: (i: number) => void; onTick?: (i: number, u: number) => void; onEnd?: () => void };
+type AnimName = keyof Char['anims'];
+type Play = { name: AnimName; ms: number[]; i: number; t: number; loop: boolean; onFrame?: (i: number) => void; onTick?: (i: number, u: number) => void; onEnd?: () => void };
 
 /** Un personnage HD : une image dans son conteneur (retourné pour les ennemis), qui joue ses animations. */
 export class HdActor {
@@ -233,9 +245,13 @@ export class HdActor {
   /** Vitesse de la respiration (ralenti : 0,5) ; les coups gardent leur tempo. */
   poseRate = 1;
   private glow?: { back: Phaser.GameObjects.Image; ground: Phaser.GameObjects.Image; lit: Phaser.GameObjects.Image; t: number; on: boolean; a: number };
+  /** La planche de la spéciale (29/11) : sa clé, et combien de sorts en cours s'en servent encore. */
+  readonly speKey: string;
+  private speUses = 0;
 
   constructor(private scene: Phaser.Scene, readonly fig: Phaser.GameObjects.Container, readonly id: string, k: number, private element: Element) {
     this.key = `hd-${id}`;
+    this.speKey = `hds-${id}`;
     this.ch = CHARS[id]!;
     this.k = k;
     this.up = this.ch.up;
@@ -248,8 +264,57 @@ export class HdActor {
     this.show();
   }
 
+  /** La planche et les cases d'une animation (la spéciale a les siennes depuis le 29/11). */
+  sheet(name: AnimName): { key: string; frames: readonly Rect[] } {
+    if (name !== 'speciale' || !this.ch.spe) return { key: this.key, frames: this.ch.frames };
+    cut(this.scene, this.speKey, this.ch.spe.frames);
+    return { key: this.speKey, frames: this.ch.spe.frames };
+  }
+
+  /** Vrai si l'animation peut se jouer tout de suite (la planche de la spéciale est arrivée). */
+  ready(name: AnimName): boolean {
+    return name !== 'speciale' || !this.ch.spe || this.scene.textures.exists(this.speKey);
+  }
+
+  /**
+   * La spéciale approche (jauge à moitié pleine) : on charge sa planche, si elle n'est pas déjà là. Sans elle (pas encore
+   * arrivée, introuvable), la spéciale se joue avec les images de l'attaque.
+   */
+  wantSpecial() {
+    const key = this.speKey;
+    if (!this.ch.spe || missing.has(key) || pending.has(key) || this.scene.textures.exists(key)) return;
+    const load = this.scene.load;
+    if (!watched.has(load)) {
+      watched.add(load);
+      load.on('loaderror', (file: Phaser.Loader.File) => {
+        if (!file.key.startsWith('hds-')) return;
+        missing.add(file.key);
+        pending.delete(file.key);
+      });
+      load.on('filecomplete', (key: string) => pending.delete(key));
+      // une image qui arrive illisible (une page d'erreur à la place) ne donne ni l'un ni l'autre : quand le chargeur a fini,
+      // ce qui est encore attendu sans être arrivé est introuvable
+      const tex = this.scene.textures;
+      load.on('complete', () => {
+        for (const k of pending) if (!tex.exists(k)) missing.add(k);
+        pending.clear();
+      });
+    }
+    pending.add(key);
+    needImage(this.scene, key, artUrl(`art/vecto/jeu/${this.id}-s.webp`));
+    if (!load.isLoading()) load.start();
+  }
+
+  /** Un sort commence (`+1`) ou s'achève (`-1`) avec la planche de la spéciale ; plus aucun : elle est retirée. */
+  useSpecial(n: 1 | -1) {
+    this.speUses = Math.max(0, this.speUses + n);
+    if (this.speUses > 0 || this.play?.name === 'speciale' || !this.scene.textures.exists(this.speKey)) return;
+    forgetImage(this.scene, this.speKey);
+    this.scene.textures.remove(this.speKey);
+  }
+
   /** Joue une animation ; `ms` = durée de chaque image (déjà divisée par la vitesse du combat). */
-  start(name: keyof Char['anims'], ms: number[], loop = false, cb: Pick<Play, 'onFrame' | 'onTick' | 'onEnd'> = {}) {
+  start(name: AnimName, ms: number[], loop = false, cb: Pick<Play, 'onFrame' | 'onTick' | 'onEnd'> = {}) {
     this.play = { name, ms, i: 0, t: 0, loop, ...cb };
     this.show();
     cb.onFrame?.(0);
@@ -258,7 +323,8 @@ export class HdActor {
   private show() {
     const p = this.play!;
     const a = this.ch.anims[p.name];
-    setCell(this.img, this.key, this.ch.frames, a.f[p.i]!, this.k, this.up);
+    const sh = this.sheet(p.name);
+    setCell(this.img, sh.key, sh.frames, a.f[p.i]!, this.k, this.up);
     const ch = a.charge;
     this.setCharge(!!ch && p.name !== 'pose' && p.i >= ch[0]! && p.i <= ch[1]!);
   }
@@ -313,7 +379,7 @@ export class HdActor {
       back.setDisplaySize(h * 1.35, h * 1.45);
       const ground = this.scene.add.image(0, 0, key).setTint(color).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
       ground.setDisplaySize(h * 1.6, h * 0.32);
-      const lit = this.scene.add.image(0, 0, this.key, this.img.frame.name).setOrigin(0).setBlendMode(Phaser.BlendModes.ADD).setTint(color).setAlpha(0);
+      const lit = this.scene.add.image(0, 0, this.img.texture.key, this.img.frame.name).setOrigin(0).setBlendMode(Phaser.BlendModes.ADD).setTint(color).setAlpha(0);
       this.fig.addAt(ground, 0);
       this.fig.addAt(back, 0);
       this.fig.add(lit);
@@ -342,7 +408,7 @@ export class HdActor {
     g.back.setDisplaySize(h * 1.35, h * 1.45);
     g.ground.setDisplaySize(h * 1.6, h * 0.32);
     // le dessin lui-même s'éclaire (même image, en lumière ajoutée)
-    g.lit.setTexture(this.key, this.img.frame.name).setPosition(this.img.x, this.img.y).setScale(this.img.scaleX, this.img.scaleY).setVisible(this.img.visible);
+    g.lit.setTexture(this.img.texture.key, this.img.frame.name).setPosition(this.img.x, this.img.y).setScale(this.img.scaleX, this.img.scaleY).setVisible(this.img.visible);
     g.lit.setAlpha(g.a * (0.2 + 0.18 * pulse));
   }
 }
@@ -353,12 +419,29 @@ export class HdActor {
  */
 export function hdStrike(scene: Phaser.Scene, host: HdHost, src: HdView, which: 'attaque' | 'speciale', hits: Hit[], speed: number, skill?: SkillDef): number {
   const actor = src.hd!;
-  const a = actor.ch.anims[which];
+  // la spéciale a sa planche à elle (29/11), chargée quand la jauge passe la moitié ; pas encore arrivée (ou introuvable) :
+  // le sort se joue avec les images de l'attaque, et garde son éclat
+  const shown: 'attaque' | 'speciale' = which === 'speciale' && !actor.ready('speciale') ? 'attaque' : which;
+  if (shown === 'speciale') actor.useSpecial(1);
+  const total = strike(scene, host, src, which, shown, hits, speed, skill);
+  if (shown === 'speciale') scene.time.delayedCall(total + 400 / speed, () => actor.useSpecial(-1));
+  else if (which === 'speciale') {
+    // les images de l'attaque ne montrent que les ennemis : les soins et bonus du sort sur les alliés, au milieu du geste
+    const mine = hits.filter((h) => host.view(h.target)?.unit.side === src.unit.side);
+    if (mine.length) scene.time.delayedCall(total / 2, () => mine.forEach((h) => host.showHit(h, false)));
+  }
+  return total;
+}
+
+function strike(scene: Phaser.Scene, host: HdHost, src: HdView, which: 'attaque' | 'speciale', shown: 'attaque' | 'speciale', hits: Hit[], speed: number, skill?: SkillDef): number {
+  const actor = src.hd!;
+  const a = actor.ch.anims[shown];
+  const { key: SK, frames: FR } = actor.sheet(shown);
   const dir = src.unit.side === 'hero' ? 1 : -1;
   const k = actor.k;
   const sp = speed;
   // attaque de base : tempo commun à tous (hd-tempo.ts) ; spéciale : les durées de l'animateur
-  const even = which === 'attaque';
+  const even = shown === 'attaque';
   let ms = plainTempo(a, sp, even);
   const coup = a.coup ?? 0;
   const color = CHARGE_COLOR[src.unit.element];
@@ -382,16 +465,16 @@ export function hdStrike(scene: Phaser.Scene, host: HdHost, src: HdView, which: 
     const cells = a.cible;
     if (!cells || !cells.slice(from).some((c) => c >= 0)) return 0;
     const c = scene.add.container(0, 0).setDepth(v.body.depth + 2);
-    const img = scene.add.image(0, 0, actor.key, '0');
+    const img = scene.add.image(0, 0, SK, '0');
     c.add(img).setScale(dir, 1).setVisible(false);
-    dx += keepInside(actor.ch.frames, cells.slice(from), v.homeX + dx, dir, k, actor.up, scene.scale.width);
+    dx += keepInside(FR, cells.slice(from), v.homeX + dx, dir, k, actor.up, scene.scale.width);
     let t = delay;
     for (let i = from; i < cells.length; i++) {
       const at = t;
       scene.time.delayedCall(at, () => {
         const p = feet(v);
         c.setPosition(p.x + dx, p.y).setVisible(true).setDepth(v.body.depth + 2);
-        setCell(img, actor.key, actor.ch.frames, cells[i]!, k, actor.up);
+        setCell(img, SK, FR, cells[i]!, k, actor.up);
       });
       t += ms[i]!;
     }
@@ -450,7 +533,7 @@ export function hdStrike(scene: Phaser.Scene, host: HdHost, src: HdView, which: 
         onComplete: () => src.body.setDepth(home.y) });
     };
     if (back > 0 && overlap > 0) scene.time.delayedCall(T(ms.length) - overlap, goBack);
-    actor.start(which, ms, false, {
+    actor.start(shown, ms, false, {
       onTick: (i, u) => {
         if (returning) return;
         const fr = frac(i, u);
@@ -483,7 +566,7 @@ export function hdStrike(scene: Phaser.Scene, host: HdHost, src: HdView, which: 
     backHome = scene.time.delayedCall(T(ms.length) + 60 / sp, () => scene.tweens.add({ targets: src.body, x: home, duration: 220 / sp, ease: 'Quad.easeInOut' }));
   };
   if (a.genre !== 'melee') {
-    nudge = keepInside(actor.ch.frames, a.f, src.homeX, dir, k, actor.up, scene.scale.width);
+    nudge = keepInside(FR, a.f, src.homeX, dir, k, actor.up, scene.scale.width);
     if (nudge) {
       scene.tweens.add({ targets: src.body, x: src.homeX + nudge, duration: 140 / sp, ease: 'Quad.easeOut' });
       nudgeBack();
@@ -509,7 +592,7 @@ export function hdStrike(scene: Phaser.Scene, host: HdHost, src: HdView, which: 
     if (nudge) nudgeBack();
     const ret = a.retour, r0 = a.retourDe ?? 0;
     total = T(ms.length);
-    actor.start(which, ms, false, {});
+    actor.start(shown, ms, false, {});
     const tDep = T(dep);
     foes.forEach((tg, n) => {
       const delay = tDep + n * 70 / sp;
@@ -518,14 +601,14 @@ export function hdStrike(scene: Phaser.Scene, host: HdHost, src: HdView, which: 
       total = Math.max(total, delay + fly + after);
       scene.time.delayedCall(delay, () => {
         const c = scene.add.container(p0.x, p0.y).setDepth(Math.max(src.body.depth, tg.v.body.depth) + 3);
-        const img = scene.add.image(0, 0, actor.key, '0');
+        const img = scene.add.image(0, 0, SK, '0');
         c.add(img);
         const ang = a.rase ? 0 : Math.atan2(p1.y - p0.y, Math.abs(p1.x - p0.x)) - (a.pente ?? 0);
         c.setScale(dir, 1).setRotation(dir * ang);
         const pm = (a.projMs ?? []).map((m) => m / sp);
         const loop = a.proj!.length > 1 ? a.proj!.slice(1) : a.proj!;
         const lms = a.proj!.length > 1 ? pm.slice(1) : pm;
-        setCell(img, actor.key, actor.ch.frames, a.proj![0]!, k, actor.up);
+        setCell(img, SK, FR, a.proj![0]!, k, actor.up);
         const arc = a.rase ? 0 : (a.arc ?? 0) * k;
         scene.tweens.addCounter({
           from: 0, to: 1, duration: fly, ease: 'Linear',
@@ -536,7 +619,7 @@ export function hdStrike(scene: Phaser.Scene, host: HdHost, src: HdView, which: 
               const per = lms.reduce((s, m) => s + m, 0) || 1;
               let r = (el - (pm[0] ?? 0)) % per, j = 0;
               while (r >= lms[j]! && j < lms.length - 1) r -= lms[j++]!;
-              setCell(img, actor.key, actor.ch.frames, loop[j]!, k, actor.up);
+              setCell(img, SK, FR, loop[j]!, k, actor.up);
             }
             c.setPosition(p0.x + (p1.x - p0.x) * u, p0.y + (p1.y - p0.y) * u - arc * 4 * u * (1 - u));
             // il bascule le long de sa cloche (monte, puis pique sur la cible)
@@ -556,17 +639,17 @@ export function hdStrike(scene: Phaser.Scene, host: HdHost, src: HdView, which: 
       const q0 = { x: tg.homeX - dir * 8, y: tg.homeY + host.feetY - (a.haut ?? 40) * k };
       const t0 = T(r0), dur = T(r0 + ret.length) - t0;
       const c = scene.add.container(q0.x, q0.y).setScale(dir, 1).setVisible(false);
-      const img = scene.add.image(0, 0, actor.key, '0');
+      const img = scene.add.image(0, 0, SK, '0');
       c.add(img);
       scene.time.delayedCall(t0, () => {
         // la 1re image du retour AVANT de la montrer (sinon la case 0, le corps au repos, apparaît un instant sur la cible)
-        setCell(img, actor.key, actor.ch.frames, ret[0]!, k, actor.up);
+        setCell(img, SK, FR, ret[0]!, k, actor.up);
         c.setDepth(Math.max(src.body.depth, tg.body.depth) + 3).setVisible(true);
         scene.tweens.addCounter({
           from: 0, to: 1, duration: dur, ease: 'Sine.easeIn',
           onUpdate: (tw) => {
             const u = tw.getValue() ?? 0;
-            setCell(img, actor.key, actor.ch.frames, ret[Math.min(ret.length - 1, Math.floor((tw.elapsed / Math.max(1, dur)) * ret.length))]!, k, actor.up);
+            setCell(img, SK, FR, ret[Math.min(ret.length - 1, Math.floor((tw.elapsed / Math.max(1, dur)) * ret.length))]!, k, actor.up);
             c.setPosition(q0.x + (p0.x - q0.x) * u, q0.y + (p0.y - q0.y) * u);
           },
           onComplete: () => c.destroy(),
@@ -577,7 +660,7 @@ export function hdStrike(scene: Phaser.Scene, host: HdHost, src: HdView, which: 
   }
 
   if (a.genre === 'equipe') {
-    actor.start(which, ms, false, {});
+    actor.start(shown, ms, false, {});
     const tCoup = T(coup);
     const fx = receptionFx(skill, src.unit.element);
     let end = 0;
@@ -590,22 +673,22 @@ export function hdStrike(scene: Phaser.Scene, host: HdHost, src: HdView, which: 
   }
 
   // 'sort' et 'rayon' : il lance sur place, l'effet apparaît sur chaque cible (le jet s'étire jusqu'à elle)
-  actor.start(which, ms, false, {});
+  actor.start(shown, ms, false, {});
   const tCoup = T(coup);
   foes.forEach((tg, n) => {
     const d = n * 60 / sp;
     const drawn = onTarget(tg.v, 0, d) > 0;
     scene.time.delayedCall(tCoup + d, () => land(tg, drawn));
-    if (a.genre === 'rayon' && a.rayon) beam(scene, host, src, tg.v, a, actor, ms, dir, d);
+    if (a.genre === 'rayon' && a.rayon) beam(scene, host, src, tg.v, a, actor, ms, dir, d, SK, FR);
   });
   return total + (foes.length - 1) * 60 / sp;
 }
 
 /** Le jet (souffle, rayon) : chaque image part de la bouche, tournée vers la cible et étirée jusqu'à elle. */
-function beam(scene: Phaser.Scene, host: HdHost, src: HdView, dst: HdView, a: Anim, actor: HdActor, ms: number[], dir: number, delay: number) {
+function beam(scene: Phaser.Scene, host: HdHost, src: HdView, dst: HdView, a: Anim, actor: HdActor, ms: number[], dir: number, delay: number, SK: string, FR: readonly Rect[]) {
   const k = actor.k;
   const c = scene.add.container(0, 0).setVisible(false);
-  const img = scene.add.image(0, 0, actor.key, '0');
+  const img = scene.add.image(0, 0, SK, '0');
   c.add(img);
   let t = delay;
   a.rayon!.forEach((cell, i) => {
@@ -623,13 +706,13 @@ function beam(scene: Phaser.Scene, host: HdHost, src: HdView, dst: HdView, a: An
       let stretch = Phaser.Math.Clamp(len / Math.max(20, (a.longueur ?? 100) * k), 0.5, 6);
       // (29/11, reste de la revue : le rayon d'Ophira vers l'ennemi du bord droit) le bout du rayon (sa lueur, au-delà de
       // la cible) ne sort plus de l'écran : le rayon s'allonge un peu moins, sans jamais perdre plus d'un cinquième
-      const r = actor.ch.frames[cell]!;
+      const r = FR[cell]!;
       const far = (r[4]! + r[2]! / actor.up) * k;
       const room = dir > 0 ? scene.scale.width - 4 - p0.x : p0.x - 4;
       if (far > 0 && far * stretch > room) stretch = Math.max(stretch * 0.8, room / far);
       c.setPosition(p0.x, p0.y).setScale(dir * stretch, Phaser.Math.Clamp(Math.sqrt(stretch), 0.85, 1.35)).setRotation(dir * Math.atan2(p1.y - p0.y, Math.abs(p1.x - p0.x)))
         .setDepth(Math.max(src.body.depth, dst.body.depth) + 3).setVisible(true);
-      setCell(img, actor.key, actor.ch.frames, cell, k, actor.up);
+      setCell(img, SK, FR, cell, k, actor.up);
     });
     t += ms[i]!;
   });

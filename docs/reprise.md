@@ -15,7 +15,14 @@
 - Les deux relectures indépendantes du 29/11 (moteur unique, combats courts) sont faites et corrigées en v0.83.0 ; ce qui
   reste d'elles est noté à la fin des deux plans (`docs/superpowers/plans/`).
 
-## Version en ligne : v0.83.0
+## Version en ligne : v0.84.0
+
+- **v0.84.0** (nuit du 29 au 30/11, tout ce qui avait été validé l'après-midi) : sortie de secours du tutoriel (15 s) ;
+  Colisée retiré (insignes rendus en jetons d'arène par courrier) ; tchat à phrases toutes faites et autocollants ;
+  défaite qui montre sa cause (signe + bouton « Corriger ») ; un nouveau portail et une nouvelle zone d'Événement tous
+  les 14 jours ; spéciales plus fluides (une planche par spéciale, 12-14 images/s, chargée juste avant le sort) ; les 7
+  attaques coupées et le rayon d'Ophira corrigés ; suppression complète du compte PRÉPARÉE (pas installée sur le serveur) ;
+  28 suggestions dans le cahier de conception. Détail : `docs/journal.md`, ligne v0.84.0.
 
 - **v0.83.0** (29/11) : combats courts et coups forts (deux attaques en retard montrées en un seul coup, règles qui
   n'attendent plus l'écran tant que chacun a de la place : le même combat passe de 33,0 à 23,8 s à l'écran) ; moteur
@@ -46,7 +53,7 @@
 - v0.78.0 : sauvegarde en ligne, connexion dans les applications ; TestFlight et APK Android faits le 28/11.
 
 - Site de test : https://faxprodcontact-rgb.github.io/Fuze-Arena-Hero-Battle/ (branche `claude/nifty-cori-j7efrw`).
-- Copie claude.ai : https://claude.ai/artifact/EigGhykFPgfeb7L1UoYfDX (version 119 = v0.83.0, avec les effets et seulement les musiques accueil et combat ; sans les pages légales ni les grandes icônes des boutiques, limite de 511 fichiers).
+- Copie claude.ai : https://claude.ai/artifact/EigGhykFPgfeb7L1UoYfDX (version 119 = v0.83.0 ; v0.84.0 à republier, sans les planches de spéciales `*-s.webp`, avec les effets et seulement les musiques accueil et combat ; sans les pages légales ni les grandes icônes des boutiques, limite de 511 fichiers).
 - Tout ouvrir pour tester : `?tout=1` (rester ouvert sur le téléphone), `?tout=0` pour revenir au jeu normal.
 
 ## Fait pendant cette conversation (27-28/11)
@@ -123,12 +130,11 @@ Rapport de la revue : https://claude.ai/artifact/7yfjBYX7RUkG2NZtVE7Eze (son tab
 
 ## Reste à faire
 
-1. **Suppression complète du compte** : fonction sur le serveur (compte de connexion, e-mail, jeton Apple révoqué, exigé
-   par Apple), depuis la conversation en ligne et avec l'accord du propriétaire pour toucher à Supabase.
-2. Les chantiers acceptés ci-dessus (calendrier, notifications après l'acceptation d'Apple, défaite qui apprend, sorts
-   plus fluides, sortie de secours du tutoriel, retrait du Colisée), puis le serveur et le social réel.
-3. **Cahier de conception** à remettre d'accord avec le jeu (25 écarts relevés par la revue, plus tout ce qui a été fait
-   depuis) : corrections posées en suggestions, à accepter une par une.
-4. Petits restes : rayon d'Ophira qui dépasse vers l'ennemi du bord droit ; 7 petites coupes dans des attaques de base
-   (Gribou, Kael, Oni brute, Ophira, Rook, Tessa, Ysolde : traînées fines) ; connexion Android jamais essayée sur un vrai
-   téléphone ; moteur unique à essayer sur un vrai iPhone.
+1. **Suppression complète du compte** : tout est prêt dans le dépôt (`supabase/functions/delete-account/`, le jeu l'appelle
+   déjà) ; reste à l'INSTALLER sur le serveur avec l'accord du propriétaire, plus deux secrets Apple
+   (`docs/connexion-comptes.md` §6.1). Exigé par Apple.
+2. **Cahier de conception** : 28 suggestions posées (une carte par écart, plus un résumé « Mise à jour du 29/11 » en
+   haut) : au propriétaire de les accepter ou refuser une par une.
+3. Notifications « Ton butin est plein » : après l'acceptation d'Apple. Puis le serveur et le social réel.
+4. À essayer sur un vrai téléphone : connexion Android ; moteur unique et spéciales chargées juste avant (iPhone).
+5. À faire par le propriétaire : Belgique (disponibilité dans les magasins), clés dans un gestionnaire de mots de passe.

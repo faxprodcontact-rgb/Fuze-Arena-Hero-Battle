@@ -22,7 +22,7 @@ export interface TexInfo {
  * décors (`vxf-`). Les dessins communs (lueur, éclats, pictos, boutons) restent toujours. */
 export function isEvictable(key: string): boolean {
   if (key === 'hd-glow' || key.startsWith('hd-shard-')) return false;
-  return ['hd-', 'hdfx-', 'tete-', 'v-', 'vxf-'].some((p) => key.startsWith(p));
+  return ['hd-', 'hds-', 'hdfx-', 'tete-', 'v-', 'vxf-'].some((p) => key.startsWith(p));
 }
 
 /** Les dessins à retirer pour revenir sous le plafond : les plus anciens d'abord, jamais ceux de `keep` (l'écran
@@ -54,6 +54,12 @@ export function needImage(scene: SceneLike, key: string, url: string): void {
   if (!set) wanted.set(scene, (set = new Set()));
   set.add(key);
   if (!scene.textures.exists(key)) scene.load.image(key, url);
+}
+
+/** Un dessin dont la scène ne se sert plus (la planche d'une spéciale, retirée après le sort : hd-fight.ts). */
+export function forgetImage(scene: SceneLike, key: string): void {
+  wanted.get(scene)?.delete(key);
+  lastUsed.delete(key);
 }
 
 function bytesOf(scene: SceneLike, key: string): number {

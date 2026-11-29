@@ -23,7 +23,8 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
   `.github/workflows/site-test.yml` (branche `gh-pages`, jamais à la main). Les téléphones se mettent à jour seuls
   (`src/game/updater.ts`, `version.json`). Copie claude.ai : https://claude.ai/artifact/EigGhykFPgfeb7L1UoYfDX (`dist/`,
   CSS dans la page, plusieurs fichiers `assets/` : publier les nouveaux, retirer les anciens ; **511 fichiers au plus** : on n'y
-  met pas `art/vecto/repos/`, le jeu montre alors l'image fixe ; ni les pages légales `*.html`, `icone-512/1024.png`), à republier à chaque envoi.
+  met pas `art/vecto/repos/`, le jeu montre alors l'image fixe, ni les planches des spéciales `art/vecto/jeu/*-s.webp`, le
+sort se joue alors avec les images de l'attaque ; ni les pages légales `*.html`, `icone-512/1024.png`), à republier à chaque envoi.
 - Publier : changer `src/game/version.ts`, `npx tsc --noEmit`, `npm test`, `npm run build`, une note courte dans
   `docs/journal.md`, commit, envoi, copie claude.ai.
 - **RÈGLE DU PROPRIÉTAIRE (29/11) : plus aucun envoi TestFlight ni Android tant que la première version (envois n°1 à 5
@@ -65,7 +66,8 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
     dans la table `VECTO` de `src/game/vecto.ts` (`vectoFig`) ;
   - **planche de combat** : `jeu.py` dans le dossier, puis `python3 refonte-graphique/ui-moderne/jeu_export_vecto.py
     heros/<nom>` → `public/art/vecto/jeu/<id>.webp` + `src/game/vecto-anim.ts` GÉNÉRÉ (consigne **`EXPORT-JEU.md`** ;
-    budget 4,2 Mo par planche ; contrôle en vrai combat : `combat-video.cjs`, temps virtuel) ;
+    budget 4,2 Mo par planche ; **depuis le 29/11 la spéciale a sa propre planche `<id>-s.webp`**, 12-14 images/s,
+    chargée quand la jauge passe la moitié, retirée après le sort ; contrôle en vrai combat : `combat-video.cjs`, temps virtuel) ;
   - têtes (cartes du combat et visages des menus) : `heros/tetes.py` → `public/art/vecto/v/<id>.webp` ;
   - **sorts spéciaux** (v0.75.0) : toujours dessinés avec `heros/effets_pro.py` (formes fusionnées, vraies courbes, jamais
     de formes posées l'une sur l'autre ; `accrocher()` dans `anim.py`) ;

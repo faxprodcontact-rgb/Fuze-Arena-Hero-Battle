@@ -16,3 +16,6 @@ JEU = {
 }
 # la vue élargie (27/11) : des images touchaient son bord et étaient coupées net (bords_combat)
 JEU['vue'] = (-40, -58, 320, 196)
+
+# 29/11 : spéciale plus fluide (sa propre planche) : une image de plus touchait le bord, vue de la spéciale élargie
+JEU['speciale'] = dict(JEU['speciale'], eclat=dict(JEU['speciale'].get('eclat') or {}, marge=70))

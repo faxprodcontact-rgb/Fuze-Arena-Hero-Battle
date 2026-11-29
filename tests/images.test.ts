@@ -16,6 +16,8 @@ describe('images vectorielles', () => {
     expect(ids.length).toBeGreaterThanOrEqual(67);
     for (const id of ids) {
       expect(existsSync(`public/art/vecto/jeu/${id}.webp`), id).toBe(true);
+      // la planche de la spéciale (29/11), chargée juste avant le sort
+      expect(existsSync(`public/art/vecto/jeu/${id}-s.webp`), `${id}-s`).toBe(true);
       const v = vectoFig(id);
       expect(v, id).toBeDefined();
       expect(existsSync(file(v!.big)) && existsSync(file(v!.small)), id).toBe(true);
