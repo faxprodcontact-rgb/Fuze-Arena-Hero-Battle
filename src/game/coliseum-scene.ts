@@ -14,7 +14,8 @@ import { t } from './i18n';
 import { battleLook } from './look';
 import { setSpeed } from './state/actions';
 import { getState } from './state/store';
-import { killGame, releaseIdle } from './game-kill';
+import { show } from './stage';
+import { needImage } from './texture-budget';
 
 const H = 1280;
 const H_MAX = 1640;
@@ -66,6 +67,8 @@ export class ColiseumScene extends FightScene {
     this.pauseLayer = undefined;
     this.look = battleLook('coliseum', '');
     this.fondZoom = FOND_ZOOM;
+    // le jeu unique est transparent (l'accueil laisse voir le menu) : le combat pose son fond, dès le chargement
+    this.cameras.main.setBackgroundColor('#150f36');
   }
 
   protected preloadUnits() {
@@ -76,7 +79,7 @@ export class ColiseumScene extends FightScene {
     super.preload();
     loadHudArt(this);
     for (const u of [...this.setup.heroes, ...this.setup.foes]) {
-      if (!this.textures.exists(`v-${u.defId}`)) this.load.image(`v-${u.defId}`, heroImage(u.defId));
+      needImage(this, `v-${u.defId}`, heroImage(u.defId));
     }
   }
 
@@ -309,23 +312,16 @@ export function runColiseumFight(parent: HTMLElement, data: Omit<ColiseumSceneDa
   const cs = getComputedStyle(probe), k = W / (parent.clientWidth || W);
   const safe = { top: (Number.parseFloat(cs.paddingTop) || 0) * k, bottom: (Number.parseFloat(cs.paddingBottom) || 0) * k };
   probe.remove();
-  releaseIdle();
-  const game = new Phaser.Game({
-    type: Phaser.AUTO,
-    parent,
-    width: W,
-    height: Math.max(H, Math.min(H_MAX, Math.round((W * (parent.clientHeight || H)) / (parent.clientWidth || W)))),
-    backgroundColor: '#150f36',
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_HORIZONTALLY },
-    scene: [],
-  });
-  game.scene.add('coliseum', ColiseumScene, true, {
+  const height = Math.max(H, Math.min(H_MAX, Math.round((W * (parent.clientHeight || H)) / (parent.clientWidth || W))));
+  // le jeu unique (stage.ts) ; `done` arrête le combat dès qu'il a rendu son résultat
+  let stop = (): void => undefined;
+  stop = show({ parent, height, mode: 'fit', center: 'h' }, 'coliseum', ColiseumScene, {
     ...data,
     done: (win: boolean) => {
       data.done(win);
-      setTimeout(() => killGame(game), 0);
+      stop();
     },
     safe,
   } satisfies ColiseumSceneData);
-  return () => killGame(game);
+  return () => stop();
 }

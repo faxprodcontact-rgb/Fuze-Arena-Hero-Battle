@@ -1,5 +1,5 @@
 /* FABRIQUÉ par refonte-graphique/ui-moderne/theme/pierre.ts — ne pas modifier à la main (relancer le script).
-   Essai d'habillage « pierre » (26/11) : allumé par ?theme=pierre (src/game/ui/theme.ts). 340 règles, 445 couleurs. */
+   Essai d'habillage « pierre » (26/11) : allumé par ?theme=pierre (src/game/ui/theme.ts). 342 règles, 447 couleurs. */
 /*  style.css  */
 :root:where([data-theme="pierre"]) {
     --c-bg-0: #131218;
@@ -431,6 +431,9 @@
 }
 :where(:root[data-theme="pierre"]) .settings-group > .setting-row:not(:has(+ .setting-row)) {
     --psh: 0 3px 8px #1e1d251f
+}
+:where(:root[data-theme="pierre"]) .update-wall {
+    background: #1d1c24
 }
 :where(:root[data-theme="pierre"]) .name-card {
     background: linear-gradient(180deg, #424051f2, #26252ff2)
@@ -1220,4 +1223,7 @@ html:where([data-theme="pierre"]) .screen.summon .sum-panel {
 }
 :where(:root[data-theme="pierre"]) .odds2-kind {
     color: #cccbd6
+}
+:where(:root[data-theme="pierre"]) .wish-fav {
+    background: #1f1e27
 }

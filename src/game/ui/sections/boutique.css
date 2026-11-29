@@ -120,7 +120,7 @@
   filter: drop-shadow(0 2px 0 #5a2a00) drop-shadow(0 0 8px #ffb21f88); }
 .lg-stars { display: flex; gap: 1px; filter: drop-shadow(-1px 2px 1px #0009); }
 .lg-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 12px 3px 4px; border-radius: var(--r-pill); background: #050b1f8c; box-shadow: inset 0 1px 2px #000a, 0 1px 0 #ffffff1f; }
-.lg-pill b { font: 400 19px/1 var(--font-title); color: #fff; text-shadow: 0 2px 0 var(--bq-ink); }
+.lg-pill b { font: 400 20px/1 var(--font-title); color: #fff; text-shadow: 0 2px 0 var(--bq-ink); }
 .lg-big .lg-check { left: 30%; top: 58%; width: 42px; height: 42px; margin: -21px 0 0 -21px; }
 
 /* le bouton : gros, d'or ; pris aujourd'hui : la pierre éteinte et le temps jusqu'à demain */
@@ -176,7 +176,7 @@
 @keyframes bq-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 .bq-feat-text { position: relative; z-index: 3; width: 54%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 12px 0 10px 14px; }
 .bq-feat-text strong { font: 400 22px/1.05 var(--font-title); color: #fff; letter-spacing: 0.2px; text-shadow: 0 2px 0 var(--bq-ink), 0 0 10px #0009; }
-.bq-feat .bq-price { margin-top: auto; width: 100%; font-size: 23px; }
+.bq-feat .bq-price { margin-top: auto; width: 100%; font-size: 24px; }
 .bq-tags { display: flex; gap: 6px; align-items: center; min-height: 24px; }
 
 /* les badges : la valeur (pastille d'or), « unique » (pilule de nuit au texte d'or) */
@@ -197,7 +197,7 @@
 .bq-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px 2px 3px; border-radius: var(--r-pill); background: #050b1f8c;
   box-shadow: inset 0 1px 2px #000a, 0 1px 0 #ffffff1a; }
 .bq-chip b { font: 400 13px/1 var(--font-title); font-weight: 400; color: #fff; white-space: nowrap; }
-.bq-rw-big .bq-chip { padding: 3px 10px 3px 3px; } .bq-rw-big .bq-chip b { font-size: 17px; }
+.bq-rw-big .bq-chip { padding: 3px 10px 3px 3px; } .bq-rw-big .bq-chip b { font-size: 18px; }
 .bq-time b { color: var(--bq-gold-hi); }
 
 /* le prix : la dalle d'or de « Pierre de l'arène » sur toute la largeur */
@@ -209,7 +209,7 @@
 .bq-card { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 8px 9px; text-align: center; border-radius: 18px;
   background: radial-gradient(80% 50% at 80% 0%, #ffffff17, #0000 70%), linear-gradient(170deg, var(--bq-n4) 0%, var(--bq-n2) 50%, var(--bq-n1) 100%);
   box-shadow: inset 0 0 0 1.5px #8e8aa38c, inset 0 1px 0 #ffffff33, -2px 5px 10px #040a1e99; }
-.bq-card strong { font: 400 15px/1.1 var(--font-title); color: #fff; text-shadow: 0 2px 0 var(--bq-ink); }
+.bq-card strong { font: 400 16px/1.1 var(--font-title); color: #fff; text-shadow: 0 2px 0 var(--bq-ink); }
 .bq-stage { position: relative; display: grid; place-items: end center; width: 100%; height: 62px; padding-bottom: 3px; }
 .bq-stage::after { content: ''; position: absolute; z-index: 0; left: 26%; right: 26%; bottom: 1px; height: 7px; border-radius: 3px;
   background: linear-gradient(180deg, #050b1f99, #050b1f33); }
@@ -228,7 +228,7 @@
 .bq-gem .bq-stage .lg-glow { background: radial-gradient(closest-side at 56% 44%, #ffd6f5aa 0%, #c87dff55 40%, #9b5cff00 100%); }
 .bq-tier-0 .bq-art { width: 62px; height: 62px; } .bq-tier-1 .bq-art { width: 72px; height: 72px; }
 .bq-tier-2 .bq-art { width: 82px; height: 82px; } .bq-tier-3 .bq-art { width: 92px; height: 92px; }
-.bq-amount { display: inline-flex; align-items: center; gap: 4px; font: 400 23px/1 var(--font-title); color: #fff; text-shadow: 0 2px 0 var(--bq-ink), 0 0 8px #c87dff88; }
+.bq-amount { display: inline-flex; align-items: center; gap: 4px; font: 400 24px/1 var(--font-title); color: #fff; text-shadow: 0 2px 0 var(--bq-ink), 0 0 8px #c87dff88; }
 .bq-amount b { font-weight: 400; }
 .bq-best { box-shadow: inset 0 0 0 2px var(--bq-gold), inset 0 1px 0 #fff6, -2px 5px 10px #040a1e99, 0 0 18px #ffb21f66;
   background: radial-gradient(80% 60% at 75% 10%, #ffd86a40, #0000 70%), linear-gradient(170deg, #2f4f96 0%, var(--bq-n3) 50%, var(--bq-n2) 100%); }
@@ -257,7 +257,7 @@
 .ps-badge { flex: none; width: 38px; height: 38px; margin: 5px; display: grid; place-items: center; border-radius: 10px; transform: rotate(45deg);
   background: linear-gradient(135deg, #fffbe0 0%, var(--bq-gold-hi) 25%, var(--bq-gold) 60%, #e8920f 100%);
   box-shadow: inset 0 0 0 1.5px #fff8, -2px 2px 0 #8a4a00, 0 0 14px #ffc22e88; }
-.ps-badge b { transform: rotate(-45deg); font: 400 21px/1 var(--font-title); color: #5a2a00; text-shadow: 0 1px 0 #fff8; }
+.ps-badge b { transform: rotate(-45deg); font: 400 22px/1 var(--font-title); color: #5a2a00; text-shadow: 0 1px 0 #fff8; }
 .ps-prog { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .ps-prog-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .ps-prog-top strong { font: 400 18px/1 var(--font-title); color: #fff; text-shadow: 0 2px 0 var(--bq-ink); white-space: nowrap; }
@@ -280,15 +280,15 @@
 .bq-passbuy .bq-sparks { inset: -6% -10%; }
 .bq-pb-name { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .bq-pb-name strong { font: 400 20px/1.05 var(--font-title); color: #fff; text-shadow: 0 2px 0 var(--bq-ink), 0 0 10px #0009; }
-.bq-pb-name .bq-x { font-size: 15px; }
+.bq-pb-name .bq-x { font-size: 16px; }
 .bq-passbuy .bq-price { width: auto; min-width: 100px; }
 .bq-pb-total { grid-column: 1 / 4; display: flex; justify-content: center; gap: 5px; flex-wrap: wrap; }
 .bq-pb-total .bq-chip { padding: 2px 9px 2px 2px; background: #0d052499; }
-.bq-pb-total .bq-chip b { font-size: 15px; color: var(--bq-gold-hi); }
+.bq-pb-total .bq-chip b { font-size: 16px; color: var(--bq-gold-hi); }
 
 /* les en-têtes des deux voies */
 .ps-cols { flex: none; display: grid; grid-template-columns: 1fr 44px 1fr; align-items: center; justify-items: center;
-  font: 400 15px/1 var(--font-title); color: #aeb5d6; text-shadow: 0 1px 0 var(--bq-ink); }
+  font: 400 16px/1 var(--font-title); color: #aeb5d6; text-shadow: 0 1px 0 var(--bq-ink); }
 .ps-cols-prem { display: inline-flex; align-items: center; gap: 3px; color: var(--bq-gold-hi); }
 .ps-cols-prem .icon { margin: -4px 0; filter: drop-shadow(-1px 1px 1px #0008); }
 
@@ -343,11 +343,11 @@
 .ps-loot { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; }
 .ps-main { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .ps-main .icon { filter: drop-shadow(-1px 2px 1px #000a); }
-.ps-main b, .ps-mini b { font: 400 15px/1 var(--font-title); color: #fff; text-shadow: 0 2px 0 var(--bq-ink); white-space: nowrap; }
+.ps-main b, .ps-mini b { font: 400 16px/1 var(--font-title); color: #fff; text-shadow: 0 2px 0 var(--bq-ink); white-space: nowrap; }
 .ps-more { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
 .ps-mini { display: inline-flex; align-items: center; gap: 2px; padding: 1px 7px 1px 2px; border-radius: var(--r-pill); background: #050b1f8c;
   box-shadow: inset 0 1px 2px #000a, 0 1px 0 #ffffff1a; }
-.ps-more .ps-mini b { font-size: 12.5px; }
+.ps-more .ps-mini b { font-size: 13px; }
 .ps-prem .ps-mini { background: #0d052499; }
 
 /* les gros paliers (5, 10, 15…) : un cadre d'or, une lueur, de plus gros pictos */
@@ -356,7 +356,7 @@
 .ps-big .ps-main::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 20px; width: 64px; height: 56px; margin: -28px -32px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(closest-side at 56% 44%, #ffe9a0aa 0%, #ffc22e44 45%, #ffc22e00 100%); }
 .ps-big .ps-main .icon { width: 42px !important; height: 42px !important; }
-.ps-big .ps-main b { font-size: 17px; }
+.ps-big .ps-main b { font-size: 18px; }
 
 /* le moment où l'on prend : la case saute, un éclair, des étincelles */
 .ps-burst { z-index: 3; animation: lg-hit 0.55s cubic-bezier(.2,1.6,.4,1); }
@@ -373,7 +373,7 @@
 .ps-final.ps-on::before { background: var(--bq-gold); }
 .ps-final-top { position: relative; z-index: 1; display: flex; justify-content: center; padding-top: 8px; }
 .ps-final .ps-node { width: 40px; height: 40px; border-radius: 10px; box-shadow: inset 0 0 0 2px var(--bq-gold), -2px 2px 3px #000a, 0 0 16px #ffc22e88; }
-.ps-final .ps-node b { font-size: 19px; }
+.ps-final .ps-node b { font-size: 20px; }
 .ps-final-row { display: grid; grid-template-columns: minmax(0, 1fr) 92px minmax(0, 1fr); gap: 6px; align-items: stretch; margin-top: -10px; }
 .ps-final .ps-cell { min-height: 0; padding: 8px 6px; margin-top: 18px; }
 .ps-final .ps-cell:not(.ps-prem) { box-shadow: inset 0 0 0 1.5px #ffc22e99, inset 0 1px 0 #ffffff2e, -2px 4px 8px #040a1e8c; }
@@ -433,5 +433,5 @@
 .bq-red .bq-stage .lg-glow { background: radial-gradient(closest-side, #ffd36aaa 0%, #ff6a1f55 45%, #ff6a1f00 100%); }
 .bq-red-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .bq-red-left { font: 400 14px/1 var(--font-title); color: #e8e2ff; }
-.bq-red-left b { font-weight: 400; color: var(--bq-gold-hi, #ffd36a); font-size: 17px; }
+.bq-red-left b { font-weight: 400; color: var(--bq-gold-hi, #ffd36a); font-size: 18px; }
 .bq-card.bq-red .bq-price { width: auto; min-width: 104px; margin-top: 0; gap: 5px; }

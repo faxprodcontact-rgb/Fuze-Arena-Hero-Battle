@@ -10,6 +10,7 @@ import { VECTO_ANIM } from './vecto-anim';
 import { VECTO_FX } from './vecto-fx';
 import { meleeTempo, plainTempo, tirTempo } from './hd-tempo';
 import { artUrl } from './art-url';
+import { needImage } from './texture-budget';
 
 type Rect = readonly number[];
 /** Une animation exportée (voir l'en-tête de vecto-anim.ts). */
@@ -93,10 +94,10 @@ export interface HdHost {
 
 /** Charge la planche d'un personnage HD (et, pour un sort d'équipe, les effets reçus de son élément). */
 export function loadHd(scene: Phaser.Scene, id: string, element: Element) {
-  if (!scene.textures.exists(`hd-${id}`)) scene.load.image(`hd-${id}`, artUrl(`art/vecto/jeu/${id}.webp`));
+  needImage(scene, `hd-${id}`, artUrl(`art/vecto/jeu/${id}.webp`));
   if (CHARS[id]?.anims.speciale.genre === 'equipe') {
     for (const key of Object.keys(FXS)) {
-      if (key.endsWith(`-${FX_ELEMENT[element]}`) && !scene.textures.exists(`hdfx-${key}`)) scene.load.image(`hdfx-${key}`, artUrl(`art/vecto/fx/${key}.webp`));
+      if (key.endsWith(`-${FX_ELEMENT[element]}`)) needImage(scene, `hdfx-${key}`, artUrl(`art/vecto/fx/${key}.webp`));
     }
   }
 }

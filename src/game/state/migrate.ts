@@ -42,6 +42,22 @@ function stand(defId: string): string {
 }
 
 /**
+ * Une partie écrite par une version plus récente du jeu (29/11/2026) : un format plus récent, ou un héros que cette
+ * version ne connaît pas et qui n'a jamais été retiré (donc ajouté depuis). Une telle partie ne doit jamais passer par
+ * `retireHeroes`, qui effacerait ce héros : la sauvegarde en ligne n'y touche plus (cloud-save.ts).
+ */
+export function fromNewerVersion(data: unknown): boolean {
+  if (!data || typeof data !== 'object') return false;
+  const d = data as { v?: unknown; heroes?: unknown; discovered?: unknown };
+  if (typeof d.v === 'number' && d.v > 2) return true;
+  const ids = [
+    ...(Array.isArray(d.heroes) ? d.heroes.map((h) => (h as { defId?: unknown } | null)?.defId) : []),
+    ...(Array.isArray(d.discovered) ? d.discovered : []),
+  ];
+  return ids.some((id) => typeof id === 'string' && !isHero(id) && !RETIRED_HEROES.has(id));
+}
+
+/**
  * Retire les héros qui ne sont plus dans le jeu et prépare leur dédommagement (le courrier le fait arriver).
  * Modifie `s` et le renvoie.
  */

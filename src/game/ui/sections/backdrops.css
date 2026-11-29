@@ -35,7 +35,7 @@
 .bk-balloon { animation: bk-balloon 90s ease-in-out infinite alternate; }
 .bk-aurora { animation: bk-aurora 16s ease-in-out infinite alternate; }
 .bk-aurora-2 { animation-duration: 21s; animation-direction: alternate-reverse; }
-.bk-chevron { animation: bk-chevron 1.5s ease-in-out infinite; }
+/* (29/11, Unslop) les chevrons des fonds ne bougent plus */
 @keyframes bk-drift { from { transform: translateX(-24px); } to { transform: translateX(28px); } }
 @keyframes bk-sway { 0%, 100% { transform: rotate(-1.4deg); } 50% { transform: rotate(1.4deg); } }
 @keyframes bk-flag { 0%, 100% { transform: skewY(-6deg) scaleX(1); } 50% { transform: skewY(6deg) scaleX(0.88); } }

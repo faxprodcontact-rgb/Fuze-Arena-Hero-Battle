@@ -1,8 +1,39 @@
-# Reprise — où on en est (28/11/2026, fin de la longue conversation)
+# Reprise — où on en est (29/11/2026 au soir, passage à une conversation dans le cloud)
 
 À lire en premier dans une nouvelle conversation (avec `CLAUDE.md`). Détail de chaque version : `docs/journal.md`.
 
-## Version en ligne : v0.80.0
+## Reprendre dans le cloud (29/11 au soir)
+
+- Travailler sur la branche **`claude/nifty-cori-j7efrw`** (tout y est envoyé ; `main` ne porte que les workflows).
+- Lire, dans l'ordre : `CLAUDE.md`, ce fichier (décisions du propriétaire et « Reste à faire » plus bas),
+  `docs/methodes.md` (le propriétaire, ses outils, vérifier et mesurer, publier en détail, leçons Phaser).
+- Vérifier au début : quels plugins existent dans le cloud (superpowers, egm, unslop, easel étaient installés sur le Mac) ;
+  si un Chrome / Chromium est disponible pour `simulations/mesure-combat.mjs` ; le jeton Supabase est dans les secrets de
+  l'environnement cloud (`docs/connexion-comptes.md` §2.1 ; rien toucher sans l'accord du propriétaire).
+- Plus pressé : la suppression complète du compte côté serveur (exigée par Apple, la première version est en cours
+  d'examen), avec l'accord du propriétaire pour toucher à Supabase.
+- Les deux relectures indépendantes du 29/11 (moteur unique, combats courts) sont faites et corrigées en v0.83.0 ; ce qui
+  reste d'elles est noté à la fin des deux plans (`docs/superpowers/plans/`).
+
+## Version en ligne : v0.83.0
+
+- **v0.83.0** (29/11) : combats courts et coups forts (deux attaques en retard montrées en un seul coup, règles qui
+  n'attendent plus l'écran tant que chacun a de la place : le même combat passe de 33,0 à 23,8 s à l'écran) ; moteur
+  unique corrigé après une relecture indépendante (dessins notés à chaque écran, jeu qui repart après une erreur).
+
+- **v0.82.0** (29/11) : moteur de combat unique (un seul jeu Phaser pour toute l'appli, `src/game/stage.ts` ; dessins
+  gardés d'un combat à l'autre sous un plafond de 64 Mo, `texture-budget.ts`). À essayer sur un vrai iPhone (plantages).
+  Règle d'économie de crédits retirée de `CLAUDE.md` (demande du propriétaire).
+
+- **v0.81.1** (29/11) : sons retouchés après écoute (attaques plus douces et variées, apparition des héros, bruitages
+  moins forts, musique et bruitages à couper depuis le menu pause).
+
+- **v0.81.0** (29/11) : sons et musique (4 musiques chill house Pixabay, 27 effets ; `src/game/audio.ts`, `outils-audio/`).
+  À faire écouter au propriétaire. Licences : `outils-audio/SOURCES.md`.
+
+- **v0.80.3** (29/11) : revue complète et corrections (sauvegarde en ligne, connexion, version minimum, favori de la liste
+  de vœux, copie de secours, écrans). Rapport et décisions du propriétaire : https://claude.ai/artifact/7yfjBYX7RUkG2NZtVE7Eze ;
+  détail : `docs/journal.md`, ligne v0.80.3. Plus d'envoi TestFlight ni Android avant l'acceptation de la première version.
 
 - **v0.80.0** (29/11) : liste de vœux (portail normal), aide discrète en cas de blocage (jamais affichée), combats à la
   vitesse d'avant mais coups plus forts (vie ×0,62) et déplacements cohérents, campagne recalée (fin vers le jour 171),
@@ -15,7 +46,7 @@
 - v0.78.0 : sauvegarde en ligne, connexion dans les applications ; TestFlight et APK Android faits le 28/11.
 
 - Site de test : https://faxprodcontact-rgb.github.io/Fuze-Arena-Hero-Battle/ (branche `claude/nifty-cori-j7efrw`).
-- Copie claude.ai : https://claude.ai/artifact/EigGhykFPgfeb7L1UoYfDX (version 114 = v0.80.2 ; sans les pages légales ni les grandes icônes des boutiques, limite de 511 fichiers).
+- Copie claude.ai : https://claude.ai/artifact/EigGhykFPgfeb7L1UoYfDX (version 119 = v0.83.0, avec les effets et seulement les musiques accueil et combat ; sans les pages légales ni les grandes icônes des boutiques, limite de 511 fichiers).
 - Tout ouvrir pour tester : `?tout=1` (rester ouvert sur le téléphone), `?tout=0` pour revenir au jeu normal.
 
 ## Fait pendant cette conversation (27-28/11)
@@ -66,15 +97,38 @@
 - 29/11/2026 18 h : relancer la validation du branding Google (`trig_013g3HrEoXPyA9PpyB1ftqoH`).
 - 13/05/2027 9 h : refaire la clé secrète Apple (`trig_01HdLFKh4cjd2YwgRyq8FEce`).
 
-## Prochaines étapes proposées
+## Décisions du propriétaire (29/11, après la revue des 4 outils)
 
-1. **TestFlight** (demandé) : même méthode que le dépôt `faxprodcontact-rgb/AVA` (application Capacitor, signature,
-   envoi automatique) ; Bundle ID `com.fuzearena.herobattle`, Team ID `UKTZN6C893` ; il faudra sans doute la clé d'API
-   App Store Connect dans les secrets GitHub de ce dépôt. Connexion Google / Apple native dans l'appli (`signInWithIdToken`).
-2. **Sauvegarde en ligne** : FAITE en v0.77.0 (28/11, `src/game/cloud-save.ts`, `docs/connexion-comptes.md` §4) pour
-   les comptes liés, sur le site. Connexion DANS les applications iPhone et Android : faite en v0.78.0 (navigateur du
-   téléphone + adresse de retour, `auth-supabase.ts`), à faire confirmer sur de vrais téléphones. Reste : les fonctions du
-   serveur qui jugent les actions.
-3. Petits restes : rayon d'Ophira qui dépasse vers l'ennemi du bord droit ; 7 petites coupes dans des attaques de base
-   (Gribou, Kael, Oni brute, Ophira, Rook, Tessa, Ysolde : traînées fines) ; Eldra un peu forte, Nyrra / Jessa / Jarek un
-   peu faibles ; un joueur simulé malchanceux encore lent ; l'accélération des étoiles pour un payeur peu nette.
+Rapport de la revue : https://claude.ai/artifact/7yfjBYX7RUkG2NZtVE7Eze (son tableau « Décisions » date d'avant ces réponses).
+
+- **Ordre** : serveur (Supabase) avec le **social réel** (vrais amis, guilde, tchat) AVANT la bêta → **bêta fermée**
+  (environ 20 testeurs, 1 mois, iPhone par TestFlight) → argent réel → lancement. Rien ne sera caché pendant la bêta.
+- **Bêta** : la mesurer (une dizaine de moments comptés dans Supabase, erreurs du jeu, bouton « Donner mon avis ») ;
+  parties de la bêta effacées au lancement, avec un cadeau de remerciement par le courrier, annoncé dès le début.
+- **Arène et Colisée** : on garde l'**Arène**, le Colisée sera retiré (garder la clé de sauvegarde `defense`, dédommager
+  les insignes par courrier).
+- **Supabase payant** (≈ 25 $/mois) : plus tard.
+- **Tutoriel** : ajouter une sortie de secours, seulement si le bouton visé a disparu depuis 15 s.
+- **Tchat** : pas de texte libre, des phrases toutes faites et des autocollants.
+- **Avec le serveur** : Internet obligatoire pour ce qui rapporte (invocations, achats, arène), même heure de changement
+  de jour pour tous ; la campagne reste jouable hors ligne. Jeu hors ligne avec serveur juge : non.
+- **Belgique** : retirer le jeu des magasins (tirages payants) — réglage de disponibilité dans App Store Connect et Google Play.
+- **Clés** : ranger la clé Apple (.p8) et la clé Android dans un gestionnaire de mots de passe, avec une copie hors du
+  Mac, et un rappel dans le calendrier avant le 27/05/2027 (à faire par le propriétaire).
+- **Idées acceptées** : calendrier d'événements avec rotation automatique ; notifications « Ton butin est plein » ;
+  la défaite qui montre sa cause (un signe muet et un bouton de correction, seulement les causes sûres) ; des sorts
+  spéciaux plus fluides (une image par spéciale chargée juste avant, toutes les planches de combat à réexporter).
+  « Combats courts et coups forts » : accepté et fait (v0.83.0).
+- **Grand réglage avant la bêta** : régler tous les jours, pas seulement les 30 premiers.
+
+## Reste à faire
+
+1. **Suppression complète du compte** : fonction sur le serveur (compte de connexion, e-mail, jeton Apple révoqué, exigé
+   par Apple), depuis la conversation en ligne et avec l'accord du propriétaire pour toucher à Supabase.
+2. Les chantiers acceptés ci-dessus (calendrier, notifications après l'acceptation d'Apple, défaite qui apprend, sorts
+   plus fluides, sortie de secours du tutoriel, retrait du Colisée), puis le serveur et le social réel.
+3. **Cahier de conception** à remettre d'accord avec le jeu (25 écarts relevés par la revue, plus tout ce qui a été fait
+   depuis) : corrections posées en suggestions, à accepter une par une.
+4. Petits restes : rayon d'Ophira qui dépasse vers l'ennemi du bord droit ; 7 petites coupes dans des attaques de base
+   (Gribou, Kael, Oni brute, Ophira, Rook, Tessa, Ysolde : traînées fines) ; connexion Android jamais essayée sur un vrai
+   téléphone ; moteur unique à essayer sur un vrai iPhone.

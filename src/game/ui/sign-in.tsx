@@ -98,9 +98,22 @@ export function SignInCard({ onGuest }: { onGuest: () => void }) {
 
 /** Sous le compte lié : la partie est-elle bien en ligne ? (rien tant que la sauvegarde en ligne n'est pas branchée) */
 function CloudLine() {
+  const s = useGame();
   const [st, setSt] = useState(cloudStatus());
   useEffect(() => onCloudStatus(() => setSt(cloudStatus())), []);
   if (st === 'off') return null;
+  // (29/11) partie en ligne écrite par une version plus récente : on n'y touche plus, il faut mettre le jeu à jour
+  if (st === 'outdated') return <small class="cloud-line warn">{t('cloud.outdated')}</small>;
+  // (29/11) session perdue : plus rien ne part tant que le joueur ne s'est pas reconnecté (même compte)
+  if (st === 'relink' && s.auth) {
+    const p = s.auth.provider;
+    return (
+      <span class="cloud-relink">
+        <small class="cloud-line warn">{t('cloud.relink')}</small>
+        <ProviderButton provider={p} compact onClick={() => void linkAccount(p).then((r) => afterAuth(r, () => undefined))} />
+      </span>
+    );
+  }
   return <small class={`cloud-line${st === 'ok' ? ' ok' : ''}`}>{st === 'ok' ? `✓ ${t('cloud.ok')}` : t('cloud.wait')}</small>;
 }
 

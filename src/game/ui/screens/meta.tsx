@@ -1,4 +1,5 @@
 // Fenêtres : quêtes, boutique et passe, réglages, récompenses, pub simulée, confirmation.
+import { sfx } from '../../audio';
 import { useEffect, useState } from 'preact/hooks';
 import {
   AD_SECONDS, ARENA_LEAGUES, ARENA_SHOP, DAILY_CHESTS, DAILY_QUESTS, GUILD_SHOP, PASS_LEVELS, PASS_POINTS_PER_LEVEL,
@@ -8,7 +9,7 @@ import { heroDef } from '../../../core/data/heroes';
 import { RENAME_COST } from '../../../core/data/modes';
 import { legalDoc, type LegalDoc } from '../../legal';
 import { APP_VERSION } from '../../version';
-import { t } from '../../i18n';
+import { fmt, t } from '../../i18n';
 import {
   buyOffer, claimChest, claimPass, claimQuest, passLevel, questPoints,
   chooseName, deleteAccount, playerId, randomName, rename, setLang, setSetting,
@@ -25,7 +26,7 @@ import '../sections/boutique.css';
 import { artUrl } from '../../art-url';
 import { AccountRow, SignInCard } from '../sign-in';
 import { signOut } from '../../auth';
-import { eraseCloudSave } from '../../cloud-save';
+import { backupInfo, clearBackup, eraseCloudSave, restoreBackup } from '../../cloud-save';
 
 export function QuestsModal() {
   const s = useGame();
@@ -136,6 +137,7 @@ function LinkRow({ label, onClick, danger }: { label: string; onClick: () => voi
 
 export function SettingsModal() {
   const s = useGame();
+  const backup = backupInfo();
   return (
     <Modal title={t('side.settings')}>
       <section class="settings-group">
@@ -153,6 +155,13 @@ export function SettingsModal() {
           <b class="mono">{playerId(s)}</b>
         </div>
         <AccountRow />
+        {/* (29/11) la partie remplacée lors d'un choix ou d'une reprise du compte : on peut la reprendre */}
+        {backup && (
+          <LinkRow label={`${t('settings.backup')} : ${backup.name} · ${fmt(backup.stage)}`} onClick={() => open({
+            type: 'confirm', text: t('settings.backupConfirm'),
+            onYes: () => { restoreBackup(); close(); toast('✓'); },
+          })} />
+        )}
       </section>
 
       <section class="settings-group">
@@ -179,7 +188,14 @@ export function SettingsModal() {
         <LinkRow label={t('legal.credits')} onClick={() => open({ type: 'legal', doc: 'credits' })} />
         <LinkRow label={t('settings.delete')} danger onClick={() => open({
           type: 'confirm', text: t('settings.deleteConfirm'),
-          onYes: () => open({ type: 'confirm', text: t('settings.deleteConfirm2'), onYes: () => void eraseCloudSave().finally(() => { void signOut(); deleteAccount(); close(); }) }),
+          // (29/11) sans réseau, la partie en ligne ne peut pas être effacée : on refuse au lieu de faire semblant
+          onYes: () => open({ type: 'confirm', text: t('settings.deleteConfirm2'), onYes: () => void eraseCloudSave().then((ok) => {
+            if (!ok) return void toast(t('settings.deleteOffline'));
+            clearBackup();
+            void signOut();
+            deleteAccount();
+            close();
+          }) }),
         })} />
         <p class="muted small center">{t('settings.version')} {APP_VERSION}</p>
       </section>
@@ -264,6 +280,8 @@ export function LegalModal({ doc }: { doc: LegalDoc | 'support' }) {
 }
 
 export function GainModal({ title, gain, damage, win }: { title: string; gain: Gain; damage?: number; win?: boolean }) {
+  // (29/11) un gain hors combat (le combat a déjà sonné sa victoire ou sa défaite)
+  useEffect(() => { if (win === undefined && damage === undefined) sfx('reward'); }, []);
   const empty = !Object.keys(gain.currencies).length && !gain.heroes.length && !gain.items.length && !gain.fragments && !gain.xp;
   return (
     <Modal title={title}>

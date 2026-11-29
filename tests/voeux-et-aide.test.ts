@@ -2,25 +2,68 @@
 import { describe, expect, it } from 'vitest';
 import { STUCK_HELP, stuckEase } from '../src/core/data/campaign';
 import { HEROES } from '../src/core/data/heroes';
-import { WISHLIST_SIZE } from '../src/core/data/summon';
+import { FAVORITE_GUARANTEE, WISHLIST_SIZE } from '../src/core/data/summon';
 import { createRng } from '../src/core/rng';
 import { summonOne } from '../src/core/summon';
-import { campaignBattle, campaignPlan, finishBattle, toggleWish, wishCandidates } from '../src/game/state/actions';
+import {
+  campaignBattle, campaignPlan, finishBattle, setWishFavorite, toggleWish, wishCandidates, wishFavorite,
+} from '../src/game/state/actions';
 import { fresh, getState, replaceState, update } from '../src/game/state/store';
 
 const legends = HEROES.filter((h) => h.rarity === 'legendary').map((h) => h.id);
 
 describe('liste de vœux', () => {
-  it('les Légendaires du portail normal sortent de la liste', () => {
+  it('liste complète (4 noms) : les Légendaires du portail normal sortent de la liste', () => {
     const rng = createRng(3);
     const st = { pity: 0 };
-    const wish = legends.slice(0, 2);
+    const wish = legends.slice(0, WISHLIST_SIZE);
     let n = 0;
     for (let i = 0; i < 4000; i++) {
       const d = summonOne(st, rng, wish);
       if (d.rarity === 'legendary') { n++; expect(wish).toContain(d.id); }
     }
     expect(n).toBeGreaterThan(50);
+  });
+
+  it('liste incomplète : elle ne compte pas (avant, un seul nom donnait 100 % de ce héros)', () => {
+    const rng = createRng(4);
+    const st = { pity: 0 };
+    const seen = new Set<string>();
+    for (let i = 0; i < 8000; i++) {
+      const d = summonOne(st, rng, legends.slice(0, 1));
+      if (d.rarity === 'legendary') seen.add(d.id);
+    }
+    expect(seen.size).toBeGreaterThan(1);
+  });
+
+  it('le favori sort au plus tard au 3e Légendaire (29/11, décision du propriétaire)', () => {
+    const rng = createRng(5);
+    const st: { pity: number; sinceFavorite?: number } = { pity: 0 };
+    const wish = legends.slice(0, WISHLIST_SIZE);
+    const fav = wish[2]!;
+    let streak = 0;
+    let favs = 0;
+    for (let i = 0; i < 20000; i++) {
+      const d = summonOne(st, rng, wish, fav);
+      if (d.rarity !== 'legendary') continue;
+      if (d.id === fav) { favs++; streak = 0; } else streak++;
+      expect(streak).toBeLessThan(FAVORITE_GUARANTEE);
+    }
+    expect(favs).toBeGreaterThan(100);
+  });
+
+  it('le favori : un héros de la liste, le premier par défaut', () => {
+    const s = fresh(Date.now());
+    s.named = true;
+    s.discovered = legends.slice(0, 6);
+    replaceState(s);
+    for (let i = 0; i < WISHLIST_SIZE; i++) toggleWish(legends[i]!);
+    expect(wishFavorite()).toBe(legends[0]);
+    expect(setWishFavorite(legends[5]!)).toBe(false); // pas dans la liste
+    expect(setWishFavorite(legends[2]!)).toBe(true);
+    expect(wishFavorite()).toBe(legends[2]);
+    toggleWish(legends[2]!); // retiré de la liste : le favori redevient le premier
+    expect(wishFavorite()).toBe(legends[0]);
   });
 
   it('seulement des Légendaires découverts, 4 au plus', () => {

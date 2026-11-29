@@ -1,5 +1,7 @@
 // Base commune des scènes de combat (combat, accueil, aperçu d'une compétence) : le décor animé du clan, les
 // personnages animés (planches vectorielles) et leurs coups (hd-fight.ts), les chiffres, les barres de vie.
+import { sfx, spellSound } from './audio';
+import type { Groupe, Son } from './sons';
 import { EVEN } from './hd-tempo';
 import Phaser from 'phaser';
 import type { Battle } from '../core/battle/engine';
@@ -17,6 +19,7 @@ import { battleLook, heroArt, isBigBoss, monsterArtId, type Look } from './look'
 import { HERO_X } from './scenes';
 import { themeColor } from './theme';
 import { artUrl } from './art-url';
+import { enqueue, fits, type Pending } from './merge-hits';
 
 export const W = 720;
 /** La police des combats (la même que les titres des menus) : une seule graisse, ne jamais demander « bold ». */
@@ -125,6 +128,8 @@ export abstract class FightScene extends Phaser.Scene {
   protected xSquash = 1;
   /** Le décor agrandi (combat plein écran : son sol va jusqu'en bas, sous les cartes des héros). */
   protected fondZoom = 1;
+  /** Sans bruits de combat (29/11 : le combat permanent de l'accueil reste silencieux, la musique suffit). */
+  protected quiet = false;
   /** Premier plan du décor (il passe devant les combattants, s'efface pendant les compétences). */
   private fg: Phaser.GameObjects.GameObject[] = [];
   /** Bas du terrain (pour l'assombrir en entier). */
@@ -247,6 +252,7 @@ export abstract class FightScene extends Phaser.Scene {
       this.away.clear();
       this.landAt.clear();
       this.queue.length = 0;
+      this.held = null;
       this.strikesEnd = 0;
     }
     for (const [id, v] of this.views) {
@@ -364,7 +370,9 @@ export abstract class FightScene extends Phaser.Scene {
    */
   protected together = true;
   /** Par combattant : quand il a fini son coup en cours, et ses coups qui attendent. */
-  private lanes = new Map<string, { free: number; wait: { e: BattleEvent; speed: number }[] }>();
+  private lanes = new Map<string, { free: number; wait: Pending[] }>();
+  /** Les coups qui montrent deux attaques en une (merge-hits.ts) : leur chiffre s'affiche en grand. */
+  private mergedHits = new WeakSet<Hit>();
   /** Par combattant : un coup qui le vise est en route jusqu'à ce moment (sa barre attend le coup, sans suivre les règles). */
   private hitBy = new Map<string, number>();
   /** Par combattant : un coup lancé sur lui le touche à ce moment (il ne part pas frapper avant). */
@@ -373,6 +381,8 @@ export abstract class FightScene extends Phaser.Scene {
   private away = new Map<string, number>();
   /** Fin du dernier coup lancé : une nouvelle vague, un duel ou la fin attendent qu'il soit joué. */
   private strikesEnd = 0;
+  /** Un tour des règles qui ne tient pas dans les files (merge-hits.ts `fits`) : montré dès qu'il tient. */
+  private held: { events: BattleEvent[]; speed: number } | null = null;
 
   /**
    * Fait avancer le combat. Tous ensemble (`together`) : les règles avancent au rythme du temps, chaque coup est joué
@@ -437,43 +447,82 @@ export abstract class FightScene extends Phaser.Scene {
       }
       return;
     }
-    // les barres de vie rattrapent les règles (brûlures, etc.), sauf celles qu'un coup en route va toucher
-    for (const [id, v] of this.views) if (now >= (this.hitBy.get(id) ?? 0)) v.hp = v.unit.hp;
-    // l'affichage prend du retard (un coup attend la fin du précédent, ou que sa cible revienne à sa place) : les règles
-    // l'attendent tout de suite (29/11, le propriétaire : « les personnages tapent 3 fois d'affilée » quand on les laissait
-    // prendre jusqu'à 3 coups de retard, joués ensuite à la suite)
-    if ([...this.lanes.values()].some((l) => l.wait.length >= 1)) return;
+    // les barres de vie rattrapent les règles (brûlures, etc.), sauf celles qu'un coup en route ou en file va toucher
+    const coming = this.waitingTargets();
+    for (const [id, v] of this.views) if (now >= (this.hitBy.get(id) ?? 0) && !coming.has(id)) v.hp = v.unit.hp;
+    // un tour des règles gardé de côté (il mettait un 2e coup en attente chez un combattant) : il passe dès qu'il tient,
+    // et les règles l'attendent jusque-là
+    if (this.held) {
+      if (!fits(this.waits(), this.held.events)) return;
+      const h = this.held;
+      this.held = null;
+      if (this.playStep(h.events, h.speed)) return;
+    }
     this.stepAcc = Math.min(this.stepAcc + delta * speed, 1000);
     while (this.stepAcc >= TICK_MS && !this.battle.over) {
       this.stepAcc -= TICK_MS;
       const events = this.battle.step();
-      const cut = events.findIndex((e) => FightScene.HOLD.has(e.type));
-      this.handle(cut < 0 ? events : events.slice(0, cut), speed);
-      if (cut >= 0) {
-        for (const e of events.slice(cut)) this.queue.push({ e, speed });
+      // Combats courts et coups forts (29/11, décision du propriétaire, merge-hits.ts) : les règles n'attendent plus
+      // l'écran tant que chaque combattant a de la place (au plus un coup en attente, deux attaques regroupées comptant
+      // pour un) ; sinon ce tour est gardé de côté (revue du 29/11 : attaque + spéciale au même tour en mettaient 3).
+      if (!fits(this.waits(), events)) {
+        this.held = { events, speed };
+        this.stepAcc = 0;
+        break;
+      }
+      if (this.playStep(events, speed)) {
         this.stepAcc = 0;
         break;
       }
     }
   }
 
-  /** Tous ensemble : il tombe quand les coups qui le visent sont joués (au plus 2,5 s après sa mort dans les règles). */
+  /** Un tour des règles passe à l'écran ; une vague, un duel ou la fin (et ce qui suit) attendent les coups en route.
+   * Renvoie vrai si quelque chose attend. */
+  private playStep(events: BattleEvent[], speed: number): boolean {
+    const cut = events.findIndex((e) => FightScene.HOLD.has(e.type));
+    this.handle(cut < 0 ? events : events.slice(0, cut), speed);
+    if (cut < 0) return false;
+    for (const e of events.slice(cut)) this.queue.push({ e, speed });
+    return true;
+  }
+
+  /**
+   * Tous ensemble : il tombe quand les coups qui le visent sont joués. Sécurité : au plus 6 s après sa mort dans les
+   * règles (revue du 29/11 : à 2,4 s, il tombait souvent avant le coup qui le tue, les règles n'attendant plus l'écran).
+   */
   private killLater(v: View, tries = 0) {
     if (v.dying || v.unit.hp > 0) return;
-    const id = v.unit.id;
-    const coming = (this.hitBy.get(id) ?? 0) > this.time.now || [...this.lanes.values()].some((l) => l.wait.some((q) => {
-      const e = q.e as Extract<BattleEvent, { type: 'attack' | 'skill' }>;
-      return e.type === 'attack' ? e.hit.target === id : e.hits.some((h) => h.target === id);
-    }));
-    if (coming && tries < 30) this.time.delayedCall(80, () => this.killLater(v, tries + 1));
+    const coming = (this.hitBy.get(v.unit.id) ?? 0) > this.time.now || this.waitingTargets().has(v.unit.id);
+    if (coming && tries < 75) this.time.delayedCall(80, () => this.killLater(v, tries + 1));
     else this.kill(v);
   }
 
-  /** Un coup (attaque ou spéciale) : joué tout de suite si son auteur est libre, sinon après ses coups en attente. */
+  /** Les files d'attente des combattants (merge-hits.ts `fits`). */
+  private waits(): Map<string, Pending[]> {
+    return new Map([...this.lanes].map(([id, l]) => [id, l.wait]));
+  }
+
+  /** Les combattants visés par un coup encore en file ou dans un tour gardé de côté (leur barre attend ce coup). */
+  private waitingTargets(): Set<string> {
+    const out = new Set<string>();
+    const add = (e: BattleEvent) => {
+      if (e.type === 'attack') out.add(e.hit.target);
+      else if (e.type === 'skill' || e.type === 'passive' || e.type === 'tick') for (const h of e.hits) out.add(h.target);
+    };
+    for (const l of this.lanes.values()) for (const q of l.wait) add(q.e);
+    for (const e of this.held?.events ?? []) add(e);
+    return out;
+  }
+
+  /**
+   * Un coup (attaque ou spéciale) : joué tout de suite si son auteur est libre, sinon après ses coups en attente ; une
+   * attaque de base rejoint celle qui attend déjà, si elle le peut (même cible : un seul geste, la somme des dégâts).
+   */
   private strike(e: Extract<BattleEvent, { type: 'attack' | 'skill' }>, speed: number) {
     const lane = this.lanes.get(e.source) ?? { free: 0, wait: [] };
     this.lanes.set(e.source, lane);
-    lane.wait.push({ e, speed });
+    if (enqueue(lane.wait, e, speed)) this.mergedHits.add((lane.wait[lane.wait.length - 1]!.e as Extract<BattleEvent, { type: 'attack' }>).hit);
     this.playLanes(this.time.now);
   }
 
@@ -526,6 +575,7 @@ export abstract class FightScene extends Phaser.Scene {
   /** Il tombe (fx-death.ts) : monstre, héros, boss ou grand boss. */
   private kill(v: View) {
     v.dying = true;
+    this.playSfx('ko');
     v.fx.sync([], false);
     v.hd?.halt();
     v.sprite.setAngle(0);
@@ -595,10 +645,16 @@ export abstract class FightScene extends Phaser.Scene {
           this.onWave(e.index);
           break;
         case 'end':
+          this.playSfx(e.win ? 'victory' : 'defeat');
           this.onEnd(e.win);
           break;
       }
     }
+  }
+
+  /** Un son de combat (audio.ts), sauf dans un combat silencieux (accueil). */
+  protected playSfx(name: Son | Groupe | null, volume = 1) {
+    if (name && !this.quiet) sfx(name, volume);
   }
 
   /** Un éclair de lumière bref au point d'impact, avec une onde qui s'élargit. */
@@ -655,6 +711,10 @@ export abstract class FightScene extends Phaser.Scene {
       const name = this.text(src.body.x, src.body.y + src.barY - 34, t(`skill.${skill?.id ?? ''}`), 28, hero ? '#ffe27a' : '#ff8a8a').setDepth(2000);
       this.tweens.add({ targets: name, y: name.y - 30, alpha: 0, delay: 650 / speed, duration: 450 / speed, onComplete: () => name.destroy() });
     }
+    const genre = src.hd.ch.anims[which].genre;
+    // le sort spécial sonne toujours ; le geste d'une attaque de base une fois sur deux (29/11 : sinon c'est un mitraillage)
+    if (which === 'speciale') this.playSfx(spellSound(src.unit.element));
+    else if (Math.random() < 0.5) this.playSfx(genre === 'melee' ? 'swing' : genre === 'tir' ? 'shoot' : 'cast', 0.8);
     const ms = hdStrike(this, this.hdHost, src, which, hits, speed, skill);
     // une frappe qui soigne aussi son équipe (hors sort d'équipe, qui les montre lui-même) : soins et boucliers au coup
     if (src.hd.ch.anims[which].genre !== 'equipe') {
@@ -669,6 +729,10 @@ export abstract class FightScene extends Phaser.Scene {
   private showHit(hit: Hit, big: boolean) {
     const v = this.views.get(hit.target);
     if (!v) return;
+    // deux attaques montrées en une : le chiffre en grand
+    if (this.mergedHits.has(hit)) big = true;
+    if (!hit.dot) this.playSfx(hit.kind === 'damage' ? (hit.crit ? 'crit' : 'hit') : hit.kind === 'miss' ? 'miss'
+      : hit.kind === 'shield' ? 'shield' : hit.kind === 'heal' || hit.kind === 'revive' ? 'heal' : null, hit.kind === 'damage' && !big ? 0.8 : 1);
     if (hit.kind === 'damage') {
       v.hp = Math.max(0, v.hp - hit.amount);
       // le coup qui tue : il tombe tout de suite, sans attendre la fin de l'animation de celui qui frappe

@@ -46,7 +46,8 @@ export function HeroesScreen() {
 /** Où se tient chaque héros sur l'estrade (en % de la salle) : deux devant (le chef à gauche), trois derrière, plus petits. */
 const SPOTS = [
   { x: 36.5, y: 89, w: 23.5, back: false }, { x: 63.5, y: 89, w: 23.5, back: false },
-  { x: 50, y: 80.6, w: 19.5, back: true }, { x: 23.5, y: 81.2, w: 19.5, back: true }, { x: 76.5, y: 81.2, w: 19.5, back: true },
+  // (29/11, Unslop) les deux du fond sur les côtés écartés : le 5e héros était caché derrière celui de devant
+  { x: 50, y: 80.6, w: 19.5, back: true }, { x: 18.5, y: 81.2, w: 19.5, back: true }, { x: 81.5, y: 81.2, w: 19.5, back: true },
 ];
 
 /** La salle des héros : le bouton Formation, la section debout sur l'estrade (la toucher ouvre son réglage), sa puissance, les médaillons. */

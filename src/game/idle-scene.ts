@@ -6,7 +6,7 @@ import { TICK_MS, type UnitInit, type Unit } from '../core/battle/types';
 import { FightScene, W } from './fight-view';
 import { idleLook } from './look';
 import { getState } from './state/store';
-import { killGame, onIdleRelease } from './game-kill';
+import { show } from './stage';
 
 export const IDLE_H = 980;
 const IDLE_SPEED = 1.2;
@@ -25,6 +25,9 @@ export class IdleScene extends FightScene {
   private acc = 0;
   private pause = 0;
   private seed = 1;
+
+  /** (29/11) le combat permanent de l'accueil reste silencieux : seule la musique joue */
+  protected quiet = true;
 
   constructor() {
     super('idle');
@@ -96,43 +99,11 @@ export class IdleScene extends FightScene {
   }
 }
 
-/** Lance le combat permanent dans le cadre donné. Renvoie la fonction qui l'arrête. */
 /**
- * Le combat permanent est créé UNE seule fois : quand on quitte l'accueil, il dort (rien ne tourne) et son dessin reste
- * en mémoire ; au retour, on le replace dans le nouveau cadre et il reprend. Le recréer à chaque changement d'écran
- * faisait planter les iPhone (bug du 26/11 : un nouveau contexte WebGL et toutes les planches rechargées à chaque fois).
+ * Lance le combat permanent dans le cadre donné ; renvoie la fonction qui l'arrête. Il tourne sur le jeu unique
+ * (stage.ts) : quand on quitte l'accueil, le jeu dort et ses dessins restent en mémoire ; au retour, le combat reprend
+ * sans rien recharger (bug du 26/11 : recréer un jeu à chaque changement d'écran faisait planter les iPhone).
  */
-let kept: Phaser.Game | undefined;
-
-/** Lance le combat permanent dans le cadre donné. Renvoie la fonction qui l'arrête (le met en sommeil). */
 export function runIdle(parent: HTMLElement, setup: () => IdleSetup): () => void {
-  if (kept && kept.isRunning !== false) {
-    const game = kept;
-    parent.appendChild(game.canvas);
-    game.scale.parent = parent;
-    game.scale.getParentBounds();
-    game.scale.refresh();
-    game.loop.wake();
-    game.scene.getScene('idle')?.scene.restart({ setup } satisfies IdleData);
-    return () => game.loop.sleep();
-  }
-  const game = new Phaser.Game({
-    type: Phaser.AUTO,
-    parent,
-    width: W,
-    height: IDLE_H,
-    transparent: true,
-    scale: { mode: Phaser.Scale.ENVELOP, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [],
-    banner: false,
-  });
-  game.scene.add('idle', IdleScene, true, { setup } satisfies IdleData);
-  kept = game;
-  onIdleRelease(() => {
-    if (kept !== game) return;
-    kept = undefined;
-    onIdleRelease(undefined);
-    killGame(game);
-  });
-  return () => game.loop.sleep();
+  return show({ parent, height: IDLE_H, mode: 'envelop', center: 'both' }, 'idle', IdleScene, { setup } satisfies IdleData);
 }

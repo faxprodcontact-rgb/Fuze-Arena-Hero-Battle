@@ -1,4 +1,5 @@
 // Point d'entrée du jeu.
+import { startAudio } from './audio';
 import { render } from 'preact';
 // le style commun d'abord : les fichiers des sections (ui/sections/*.css, importés par leurs écrans) passent après lui
 import './ui/style.css';
@@ -16,6 +17,7 @@ import { watchUpdates } from './updater';
 import { artUrl } from './art-url';
 import { finishSignIn } from './auth';
 import { startCloudSave } from './cloud-save';
+import { allowReload } from './reload-guard';
 import { t } from './i18n';
 import { open, toast } from './ui/nav';
 
@@ -27,21 +29,22 @@ installSigns();
 installButtons();
 render(<App />, document.getElementById('game')!);
 watchUpdates();
+// sons et musique (audio.ts) : ils démarrent au premier toucher
+startAudio();
 // retour de Google / Apple (connexion branchée seulement, auth.ts) : le compte est lié à la partie
-void finishSignIn().then((r) => {
+// (29/11 : si le morceau de la connexion ne se charge pas, la sauvegarde en ligne démarre quand même)
+void finishSignIn().catch(() => null).then((r) => {
   if (r && !r.ok && r.reason === 'error') toast(t('auth.error'));
   // sauvegarde en ligne (cloud-save.ts) : la partie d'un compte lié est comparée à celle du compte, puis suivie
   void startCloudSave({
     ask: (choice) => open({ type: 'cloudChoice', choice }),
-    // la partie du compte a remplacé celle du téléphone : on relance le jeu dessus (une seule fois, jamais en boucle)
+    // la partie du compte a remplacé celle du téléphone : on relance le jeu dessus (jamais en boucle : reload-guard.ts)
     adopted: () => {
       try {
-        if (sessionStorage.getItem('fuze-cloud-reload')) return;
-        sessionStorage.setItem('fuze-cloud-reload', '1');
+        if (allowReload(sessionStorage, Date.now())) location.reload();
       } catch {
-        return;
+        // stockage de session interdit (page dans un cadre) : pas de rechargement, jamais de boucle
       }
-      location.reload();
     },
   });
 });

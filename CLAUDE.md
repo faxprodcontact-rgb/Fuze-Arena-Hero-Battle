@@ -9,7 +9,10 @@ Google Play. Le propriétaire n'est pas développeur : lui répondre en françai
 
 ## Où en est le projet
 
-**Reprise après la longue conversation du 27-28/11 : lire `docs/reprise.md`** (état, serveur, connexion, rappels, suite).
+**Reprise : lire `docs/reprise.md`** (état, décisions du propriétaire, reste à faire, serveur, rappels), puis
+**`docs/methodes.md`** (le propriétaire, ses outils, vérifier et mesurer dans le vrai jeu, publier en détail, leçons
+Phaser). Revue du 29/11 en texte : `docs/revue-2026-11-29.md` ; copie de lecture du cahier (en retard sur le jeu) :
+`docs/cahier-copie-2026-11-29.md`. Branche de travail : `claude/nifty-cori-j7efrw` (`main` ne porte que les workflows).
 
 Le journal détaillé de chaque version (décisions, leçons, outils de contrôle) est dans `docs/journal.md` : y chercher
 une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
@@ -23,6 +26,9 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
   met pas `art/vecto/repos/`, le jeu montre alors l'image fixe ; ni les pages légales `*.html`, `icone-512/1024.png`), à republier à chaque envoi.
 - Publier : changer `src/game/version.ts`, `npx tsc --noEmit`, `npm test`, `npm run build`, une note courte dans
   `docs/journal.md`, commit, envoi, copie claude.ai.
+- **RÈGLE DU PROPRIÉTAIRE (29/11) : plus aucun envoi TestFlight ni Android tant que la première version (envois n°1 à 5
+  du 28/11) n'est pas acceptée par Apple.** D'ici là, toutes les modifications vont seulement sur le site de test (envoi
+  sur la branche). Une fois l'application acceptée, on enverra une nouvelle mise à jour, sur sa demande.
 - **TestFlight** (28/11, même méthode qu'AVA) : GitHub → Actions → « TestFlight » → Run workflow. Le fichier
   `.github/workflows/testflight.yml` vit sur la branche **`main`** (seul endroit où GitHub propose le bouton) et prend le
   jeu sur la branche choisie (par défaut celle du site de test). Le jeu construit (`dist/`) est emballé en application
@@ -131,8 +137,17 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
   **Fonds de combat en vectoriel** (27/11, les 8 clans) : `refonte-graphique/ui-moderne/fonds/<clan>/<clan>.py` (modèle `kael/`), images
   `public/art/vecto/fonds/`, calques dans `src/game/fond-vecto.ts` GÉNÉRÉ par `fonds/assemble_ts.py` (chaque clan écrit son `meta.json`) ;
   lus par `bg/fond-px.ts`. Le combat agrandit ×1,4 et ne montre que x 84-506 ; plateforme dès y 800 ; cartes dès 985.
-- Plus tard : profil du joueur, événements, sons et musique, Siège. Ensuite : serveur (Supabase) → habillage → social
-  réel → argent réel → bêta → lancement.
+- **Sons et musique** (29/11, choix du propriétaire : tout gratuit, musiques calmes « chill house », jamais de musique
+  pixel) : `src/game/audio.ts` (effets en Web Audio, musiques en `<audio>` branchés sur Web Audio pour le volume iPhone,
+  tout démarre au premier toucher ; réglages Sons / Musique). Effets : UNE planche `public/art/audio/sons.mp3` +
+  `src/game/sons.ts` GÉNÉRÉS par `python3 outils-audio/fabrique_sons.py` (sons libres CC0 dans `outils-audio/sources/`
+  + sorts de feu, vent, terre, tirs et carillons fabriqués par le script). Musiques Pixabay (accueil, menus, combat,
+  Événement/boss) : `public/art/audio/musique-*.mp3`, refaites par `--musiques <dossier>`. Licences et pages :
+  **`outils-audio/SOURCES.md`** (à garder à jour : rien sans licence vérifiée). Le combat de l'accueil est silencieux
+  (`quiet` d'idle-scene.ts) ; un son de combat passe par `playSfx` de fight-view.ts (jamais `sound` : c'est Phaser).
+- Plus tard : profil du joueur, événements, Siège. Ensuite (décision du 29/11) : serveur (Supabase) avec le social réel
+  (vrais amis, guilde, tchat sans texte libre) → habillage → **bêta fermée** (≈ 20 testeurs, 1 mois) → argent réel →
+  lancement. On garde l'Arène, le Colisée sera retiré. Décisions et reste à faire : `docs/reprise.md`.
 
 ### Leçons à garder (demandes du propriétaire)
 
@@ -141,7 +156,9 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
 - Un seul contour par personnage ou objet dessiné, ombres douces entre les morceaux (jamais un contour par morceau).
 - **iPhone (Safari) plante par manque de mémoire graphique** (26/11) : jamais de flou SVG (`feGaussianBlur`) sur une grande
   forme, jamais un morceau de grande planche affiché en l'agrandissant (une image par picto : `art/icons/<nom>.webp`),
-  jamais de bande d'images animée par carte, un seul `Phaser.Game` à la fois. Outils utilisés pour le
+  jamais de bande d'images animée par carte, **un seul `Phaser.Game` pour toute l'appli** (`src/game/stage.ts`, `show` ;
+  jamais de `new Phaser.Game` ailleurs ; dessins d'un combat chargés par `needImage` et gardés sous un plafond de 64 Mo,
+  `texture-budget.ts`). Outils utilisés pour le
   trouver (boîte noire `?diag=1`, `?leger=1`, test automatique `?bisect=1`) : retirés en v0.63.2, à retrouver dans
   l'historique git (`src/game/diag.ts`) si un plantage revient.
 - Écrans sans défilement quand c'est possible (vérifier sur plusieurs tailles de téléphone, encoche comprise).
@@ -161,6 +178,7 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
 | `src/game/state/` | État du joueur et **toutes ses actions** (`actions.ts` = la seule porte d'entrée ; à brancher sur le serveur plus tard) |
 | `src/game/ui/` | Menus (Preact) : `app.tsx` (coquille), `screens/*` (un fichier par écran), `kit.tsx`, `style.css` |
 | `src/game/fight-view.ts` | Base commune des scènes de combat (personnages, coups, chiffres) |
+| `src/game/stage.ts` | Le seul jeu Phaser de l'appli : chaque écran (accueil, combat, Colisée, aperçu) y affiche sa scène (`show`), le jeu dort entre deux |
 | `src/game/battle-scene.ts` | Écran de combat (Phaser), utilisé par tous les modes |
 | `src/game/idle-scene.ts` | Combat permanent de l'accueil (image du butin hors ligne) |
 | `src/game/hd-fight.ts` + `vecto-anim.ts` | Personnages au combat : leurs planches vectorielles (générées par `jeu_export_vecto.py`) et leur mise en scène |
@@ -197,6 +215,3 @@ vrai jeu jouée par un joueur automatique).
   de l'environnement cloud (pas par le connecteur, qui est l'ancien compte : n'y plus rien toucher pour le jeu) ;
   état et suite : `docs/connexion-comptes.md` §2.1 ; tables dans `supabase/migrations/`.
 - Code en anglais (noms de variables), commentaires et textes pour le propriétaire en français.
-- **Économie de crédits** (demande du propriétaire) : pas d'agents en parallèle ni de relecteur sans son accord ; peu
-  d'images, petites, sur la zone utile ; lire les fichiers par morceaux (`grep -n`, `sed -n`) ; une conversation par
-  petite tâche (le propriétaire vérifie lui-même et dit ce qu'il faut reprendre).

@@ -17,6 +17,7 @@
 //    pied sur de petites dalles, du plus rare au moins rare ; en toucher un le montre en grand.
 // Toucher l'écran passe à la suite ; le bouton du haut passe directement au récapitulatif. Les règles ne changent pas :
 // les héros viennent de actions.ts (summon), le tirage est déjà fait quand cet écran s'ouvre.
+import { sfx } from '../../audio';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { heroDef } from '../../../core/data/heroes';
 import { RARITIES, type Hero, type Rarity } from '../../../core/types';
@@ -225,6 +226,7 @@ function Reveal({ heroes, onAgain }: { heroes: Hero[]; onAgain: (h: Hero[]) => v
   // 1. la charge : les grains aspirés, la couleur qui monte d'un cran par rareté gagnée
   useEffect(() => {
     if (phase !== 'charge') return;
+    sfx('summon-charge');
     const total = CHARGE[best]!;
     const g = gateCenter();
     const extra = base === 'featured' ? FEATURED_BANNER.sparks : [];
@@ -268,6 +270,9 @@ function Reveal({ heroes, onAgain }: { heroes: Hero[]; onAgain: (h: Hero[]) => v
     const ids: number[] = [];
     const later = (ms: number, fn: () => void) => ids.push(window.setTimeout(fn, ms));
     const W = root.current?.clientWidth ?? 390, H = root.current?.clientHeight ?? 700;
+    // (29/11) le son de la sortie, selon la rareté : Légendaire à l'éclair, les autres quand le héros apparaît
+    if (r === 3) later(pre - 140, () => sfx('reveal-legend'));
+    else later(pre + mat, () => sfx(r === 2 ? 'reveal-epic' : 'reveal'));
     if (r === 3) {
       setTense(true);
       const g = gateCenter();

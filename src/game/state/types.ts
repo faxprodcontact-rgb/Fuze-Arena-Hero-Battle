@@ -138,6 +138,8 @@ export interface PlayerState {
   fragments: Record<string, number>;
   /** Liste de vœux : les Légendaires (découverts) que donne le portail normal (core/data/summon.ts, WISHLIST_SIZE). */
   wishlist?: string[];
+  /** Le favori de la liste de vœux (sort au plus tard au 3e Légendaire ; sinon le premier de la liste). */
+  wishFavorite?: string;
   /** Le Légendaire que visent les fragments des boutiques. */
   fragmentTarget?: string;
   /** Héros déjà obtenus au moins une fois : on ne montre jamais un héros pas encore découvert. */
