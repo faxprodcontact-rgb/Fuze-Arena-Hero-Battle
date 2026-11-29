@@ -1,6 +1,19 @@
-# Reprise — où on en est (28/11/2026, fin de la longue conversation)
+# Reprise — où on en est (29/11/2026 au soir, passage à une conversation dans le cloud)
 
 À lire en premier dans une nouvelle conversation (avec `CLAUDE.md`). Détail de chaque version : `docs/journal.md`.
+
+## Reprendre dans le cloud (29/11 au soir)
+
+- Travailler sur la branche **`claude/nifty-cori-j7efrw`** (tout y est envoyé ; `main` ne porte que les workflows).
+- Lire, dans l'ordre : `CLAUDE.md`, ce fichier (décisions du propriétaire et « Reste à faire » plus bas),
+  `docs/methodes.md` (le propriétaire, ses outils, vérifier et mesurer, publier en détail, leçons Phaser).
+- Vérifier au début : quels plugins existent dans le cloud (superpowers, egm, unslop, easel étaient installés sur le Mac) ;
+  si un Chrome / Chromium est disponible pour `simulations/mesure-combat.mjs` ; le jeton Supabase est dans les secrets de
+  l'environnement cloud (`docs/connexion-comptes.md` §2.1 ; rien toucher sans l'accord du propriétaire).
+- Plus pressé : la suppression complète du compte côté serveur (exigée par Apple, la première version est en cours
+  d'examen), avec l'accord du propriétaire pour toucher à Supabase.
+- Les deux relectures indépendantes du 29/11 (moteur unique, combats courts) sont faites et corrigées en v0.83.0 ; ce qui
+  reste d'elles est noté à la fin des deux plans (`docs/superpowers/plans/`).
 
 ## Version en ligne : v0.83.0
 
@@ -33,7 +46,7 @@
 - v0.78.0 : sauvegarde en ligne, connexion dans les applications ; TestFlight et APK Android faits le 28/11.
 
 - Site de test : https://faxprodcontact-rgb.github.io/Fuze-Arena-Hero-Battle/ (branche `claude/nifty-cori-j7efrw`).
-- Copie claude.ai : https://claude.ai/artifact/EigGhykFPgfeb7L1UoYfDX (version 118 = v0.82.0, avec les effets et seulement les musiques accueil et combat ; sans les pages légales ni les grandes icônes des boutiques, limite de 511 fichiers).
+- Copie claude.ai : https://claude.ai/artifact/EigGhykFPgfeb7L1UoYfDX (version 119 = v0.83.0, avec les effets et seulement les musiques accueil et combat ; sans les pages légales ni les grandes icônes des boutiques, limite de 511 fichiers).
 - Tout ouvrir pour tester : `?tout=1` (rester ouvert sur le téléphone), `?tout=0` pour revenir au jeu normal.
 
 ## Fait pendant cette conversation (27-28/11)
