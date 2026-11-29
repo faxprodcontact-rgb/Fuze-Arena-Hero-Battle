@@ -78,10 +78,11 @@ export function BagView() {
           <Btn kind="ghost" small wide onClick={() => setPicking(true)}><Icon name="foundry" size={20} /> {t('bag.foundry')}</Btn>
         </div>
       )}
-      <div class="chips">
+      {/* les filtres tiennent sur la largeur (contrôle du 29/11 : « Bottes » sortait de l'écran) : les emplacements en image seule */}
+      <div class="chips chips-fit">
         <button class={`chip${slot === 'all' ? ' on' : ''}`} onClick={() => setSlot('all')}>{t('all')}</button>
         {GEAR_SLOTS.map((g) => (
-          <button class={`chip${slot === g ? ' on' : ''}`} onClick={() => setSlot(g)}><Icon name={g} size={16} /> {t(`slot.${g}`)}</button>
+          <button class={`chip${slot === g ? ' on' : ''}`} aria-label={t(`slot.${g}`)} onClick={() => setSlot(g)}><Icon name={g} size={22} /></button>
         ))}
       </div>
       {items.length === 0 ? <p class="center muted">{t('bag.empty')}</p> : (

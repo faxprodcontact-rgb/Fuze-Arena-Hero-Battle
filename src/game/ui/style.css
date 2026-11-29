@@ -314,6 +314,7 @@ p { margin: 6px 0; }
 .tab .dot { top: -2px; right: 2px; }
 /* une pastille de choix (filtre) : blanche, la choisie en pierre cerclée d'or */
 .chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 4px; }
+.chips-fit { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; } .chips-fit .chip { justify-content: center; padding: 4px 6px; min-height: 34px; }
 .chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: var(--r-pill); background: var(--chip); border: 1px solid var(--c-line); font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--muted); }
 .chip.on { color: #fff; border-color: transparent; background: linear-gradient(200deg, #5a5778, #2e2c47); box-shadow: inset 0 0 0 1.5px #ffc94d, 0 2px 6px #1f1d3366; text-shadow: 0 1px 0 #1f1d33; }
 .chip-dot { width: 11px; height: 11px; border-radius: 50%; box-shadow: inset 0 0 0 1px #0004; }
