@@ -8,6 +8,15 @@ Relancer : `npm run simuler` (environ 5 minutes). Recalculer la difficulté de l
 `npm run simuler -- --calibrer` (environ 15 minutes), puis recopier les points d'ancrage dans
 `src/core/data/campaign.ts`.
 
+## Puissance conseillée et chance (29/11/2026)
+
+- **Puissance conseillée** (affichée) séparée de la force des monstres : `ADVICE_ANCHORS` (src/core/data/campaign.ts),
+  mesurée par `npx tsx simulations/puissance-conseillee.ts` (part des victoires selon la puissance de la section, par
+  tranche de niveaux). Avant : jusqu'au niveau 400 on gagnait 85 à 100 % des combats avec 80 % de la puissance affichée
+  (et même avec moins de la moitié jusqu'au niveau 100) ; à partir de 600, une victoire sur deux même au-dessus.
+- **Chance** : fin de la campagne des joueurs gratuits (mêmes réglages, graines 1, 2, 3) aux jours 83, jamais en 200 jours
+  (bloqué au niveau 1 196), 139 ; payeur : 133. L'écart vient des tirages (quels Légendaires, combien de copies du même).
+
 ## Grand réglage du 28/11/2026 (sur le VRAI jeu)
 
 **Objectif (décidé par le propriétaire le 28/11)** : un joueur qui joue 3 fois 20 minutes par jour (environ 1 h) voit

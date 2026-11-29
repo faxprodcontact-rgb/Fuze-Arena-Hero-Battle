@@ -44,10 +44,19 @@ export const stagePower = curveFromAnchors(CAMPAIGN_ANCHORS);
 // La puissance de `stagePower` sert à FABRIQUER les monstres : y toucher changerait la difficulté. La puissance
 // CONSEILLÉE, affichée au joueur (campagne, tour, donjons, Événement), est mesurée à part sur le vrai jeu
 // (29/11/2026, demande du propriétaire : « on gagne souvent avec 70 % de la puissance affichée ») : une section qui l'a
-// gagne environ 3 fois sur 4. Facteur appliqué à `stagePower`, entre deux points il varie en ligne droite.
+// gagne environ 3 fois sur 4 (jusqu'au niveau 500 ; ensuite une fois sur deux, voir ci-dessous). Facteur appliqué à `stagePower`, entre deux points il varie en ligne droite.
 // Mesure : `npx tsx simulations/puissance-conseillee.ts` (joueurs automatiques, voir docs/simulations.md).
+// Mesures (7 joueurs automatiques sur 200 jours, 13 000 combats de campagne ; part des victoires selon la puissance de
+// la section rapportée à `stagePower`) : niveaux 1-100, on gagne même avec moins de la moitié ; 100-300 : 85 à 98 % de
+// victoires dès 0,8 ; 300-500 : 75 à 85 % vers 0,8-0,9 ; au-delà de 600, environ une victoire sur deux même au-dessus
+// de 1 (ce qui décide alors, c'est la composition et les éléments, plus le nombre) : le conseil reste `stagePower`.
 export const ADVICE_ANCHORS: { stage: number; factor: number }[] = [
-  { stage: 1, factor: 1 },
+  { stage: 1, factor: 0.6 },
+  { stage: 60, factor: 0.5 },
+  { stage: 150, factor: 0.7 },
+  { stage: 300, factor: 0.8 },
+  { stage: 450, factor: 0.9 },
+  { stage: 600, factor: 1 },
   { stage: 1200, factor: 1 },
 ];
 
