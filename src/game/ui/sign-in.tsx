@@ -2,11 +2,12 @@
 // Les boutons suivent les règles des deux marques (logos officiels dessinés en vecteur, couleurs et proportions
 // d'origine, textes approuvés « Continuer avec … » / « Continue with … ») : obligatoire pour l'App Store et Google.
 // Tant que la connexion n'est pas branchée (auth.ts, AUTH_READY faux), toucher un bouton ouvre « Bientôt disponible ».
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { linkAccount, signIn, signOut, type AuthProvider, type AuthResult } from '../auth';
-import { t } from '../i18n';
+import { cloudStatus, flushCloudSave, onCloudStatus, type CloudChoice, type SaveSummary } from '../cloud-save';
+import { fmt, t } from '../i18n';
 import { useGame } from '../state/store';
-import { Btn, Modal } from './kit';
+import { Btn, Icon, Modal } from './kit';
 import { close, open, toast } from './nav';
 import './sections/compte.css';
 
@@ -95,6 +96,46 @@ export function SignInCard({ onGuest }: { onGuest: () => void }) {
   );
 }
 
+/** Sous le compte lié : la partie est-elle bien en ligne ? (rien tant que la sauvegarde en ligne n'est pas branchée) */
+function CloudLine() {
+  const [st, setSt] = useState(cloudStatus());
+  useEffect(() => onCloudStatus(() => setSt(cloudStatus())), []);
+  if (st === 'off') return null;
+  return <small class={`cloud-line${st === 'ok' ? ' ok' : ''}`}>{st === 'ok' ? `✓ ${t('cloud.ok')}` : t('cloud.wait')}</small>;
+}
+
+function SaveCard({ label, save, onKeep, busy }: { label: string; save: SaveSummary; onKeep: () => void; busy: boolean }) {
+  return (
+    <div class="cloud-card">
+      <b>{label}</b>
+      <span class="cloud-name">{save.name || '—'}</span>
+      <span class="cloud-nums">
+        <span>{t('stage')} {save.stage}</span>
+        <span class="power-chip"><Icon name="power" size={14} />{fmt(save.power)}</span>
+      </span>
+      <Btn kind="green" wide disabled={busy} onClick={onKeep}>{t('cloud.keep')}</Btn>
+    </div>
+  );
+}
+
+/** Deux parties différentes (celle du téléphone, celle du compte) : le joueur choisit, jamais de fusion. */
+export function CloudChoiceModal({ choice }: { choice: CloudChoice }) {
+  const [busy, setBusy] = useState(false);
+  const keep = (which: () => Promise<void>) => {
+    setBusy(true);
+    void which().then(close, () => { setBusy(false); toast(t('auth.error')); });
+  };
+  return (
+    <Modal title={t('cloud.title')} center>
+      <div class="cloud-choice">
+        <SaveCard label={t('cloud.local')} save={choice.local} busy={busy} onKeep={() => keep(choice.keepLocal)} />
+        <SaveCard label={t('cloud.account')} save={choice.cloud} busy={busy} onKeep={() => keep(choice.keepCloud)} />
+      </div>
+      <p class="muted small center">{t('cloud.warn')}</p>
+    </Modal>
+  );
+}
+
 /** Réglages, groupe « Compte » : invité (avec les boutons pour lier) ou le compte lié. */
 export function AccountRow() {
   const s = useGame();
@@ -105,9 +146,9 @@ export function AccountRow() {
       <div class="setting-row static auth-row">
         <span class="auth-who">
           <span class={`auth-chip auth-${a.provider}`}><ProviderMark provider={a.provider} size={18} /></span>
-          <span class="auth-id"><b>{NAME[a.provider]}</b>{a.email && <small>{a.email}</small>}</span>
+          <span class="auth-id"><b>{NAME[a.provider]}</b>{a.email && <small>{a.email}</small>}<CloudLine /></span>
         </span>
-        <Btn kind="ghost" small onClick={() => open({ type: 'confirm', text: t('auth.signOutConfirm'), onYes: () => void signOut() })}>
+        <Btn kind="ghost" small onClick={() => open({ type: 'confirm', text: t('auth.signOutConfirm'), onYes: () => void flushCloudSave().finally(() => void signOut()) })}>
           {t('auth.signOut')}
         </Btn>
       </div>

@@ -15,8 +15,9 @@ import { installTheme } from './ui/theme';
 import { watchUpdates } from './updater';
 import { artUrl } from './art-url';
 import { finishSignIn } from './auth';
+import { startCloudSave } from './cloud-save';
 import { t } from './i18n';
-import { toast } from './ui/nav';
+import { open, toast } from './ui/nav';
 
 // l'habillage de l'interface (style moderne, skin.ts), les petits signes (signs-art.ts) et les boutons de pierre
 // (buttons.ts), posés avant le premier dessin
@@ -29,6 +30,20 @@ watchUpdates();
 // retour de Google / Apple (connexion branchée seulement, auth.ts) : le compte est lié à la partie
 void finishSignIn().then((r) => {
   if (r && !r.ok && r.reason === 'error') toast(t('auth.error'));
+  // sauvegarde en ligne (cloud-save.ts) : la partie d'un compte lié est comparée à celle du compte, puis suivie
+  void startCloudSave({
+    ask: (choice) => open({ type: 'cloudChoice', choice }),
+    // la partie du compte a remplacé celle du téléphone : on relance le jeu dessus (une seule fois, jamais en boucle)
+    adopted: () => {
+      try {
+        if (sessionStorage.getItem('fuze-cloud-reload')) return;
+        sessionStorage.setItem('fuze-cloud-reload', '1');
+      } catch {
+        return;
+      }
+      location.reload();
+    },
+  });
 });
 
 // L'écran de chargement s'efface dès que les menus peuvent s'afficher proprement : la planche de pictos est arrivée

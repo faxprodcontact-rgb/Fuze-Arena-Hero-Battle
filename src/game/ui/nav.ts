@@ -19,6 +19,7 @@ export type Modal =
   | { type: 'chat' }
   | { type: 'settings' }
   | { type: 'authSoon'; provider: 'google' | 'apple' }
+  | { type: 'cloudChoice'; choice: import('../cloud-save').CloudChoice }
   | { type: 'avatar' }
   | { type: 'odds' }
   | { type: 'fragments' }

@@ -24,6 +24,8 @@ import { ModeShop } from '../sections/boutiques-modes';
 import '../sections/boutique.css';
 import { artUrl } from '../../art-url';
 import { AccountRow, SignInCard } from '../sign-in';
+import { signOut } from '../../auth';
+import { eraseCloudSave } from '../../cloud-save';
 
 export function QuestsModal() {
   const s = useGame();
@@ -177,7 +179,7 @@ export function SettingsModal() {
         <LinkRow label={t('legal.credits')} onClick={() => open({ type: 'legal', doc: 'credits' })} />
         <LinkRow label={t('settings.delete')} danger onClick={() => open({
           type: 'confirm', text: t('settings.deleteConfirm'),
-          onYes: () => open({ type: 'confirm', text: t('settings.deleteConfirm2'), onYes: () => { deleteAccount(); close(); } }),
+          onYes: () => open({ type: 'confirm', text: t('settings.deleteConfirm2'), onYes: () => void eraseCloudSave().finally(() => { void signOut(); deleteAccount(); close(); }) }),
         })} />
         <p class="muted small center">{t('settings.version')} {APP_VERSION}</p>
       </section>

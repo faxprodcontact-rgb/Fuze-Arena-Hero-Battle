@@ -178,7 +178,13 @@ ou tu peux les lui donner (elles ne sont pas secrètes). Ne lui donne jamais le 
    `auth: { provider, id, email?, at }` dans la sauvegarde → l'écran du nom s'affiche directement (premier lancement).
 4. `signOut()` : `POST /auth/v1/logout` puis `unlinkAuth()` (la partie reste sur le téléphone, redevient invitée).
 
-**Application native (Capacitor, plus tard)** : on n'ouvre pas le navigateur. Le module natif donne un *id token*,
+**Applications iPhone et Android (Capacitor) — fait en v0.78.0 (28/11/2026)** : le même flux PKCE que le site, mais la page
+de Google / Apple s'ouvre dans le navigateur du téléphone (`@capacitor/browser`) et le retour arrive par l'adresse de
+l'application `com.fuzearena.herobattle://login-callback` (`@capacitor/app`, « appUrlOpen ») : `startNative()` de
+`auth-supabase.ts`. Cette adresse est déclarée dans les applications (par `testflight.yml` et `apk.yml`) et autorisée
+dans Supabase (Redirect URLs). Aucun client Google iOS / Android n'est nécessaire (c'est le client Web qui sert).
+
+**Variante possible plus tard (modules natifs)** : on n'ouvre pas le navigateur. Le module natif donne un *id token*,
 que `signInWithIdToken(provider, idToken, nonce)` échange contre une session (`POST /auth/v1/token?grant_type=id_token`).
 
 - Modules conseillés : **`@capgo/capacitor-social-login`** (Google et Apple, iOS et Android, entretenu), ou
@@ -200,8 +206,14 @@ et en gardant l'import dynamique (le code ne doit pas être téléchargé quand 
 
 ## 4. Invité → compte lié : que devient la partie ?
 
-Aujourd'hui (hors ligne) : lier un compte **garde la partie du téléphone** telle quelle, et note le compte dans la
-sauvegarde. Rien n'est perdu.
+**Depuis la v0.77.0 (28/11/2026) : sauvegarde en ligne** (`src/game/cloud-save.ts`). Lier un compte garde la partie du
+téléphone ET l'envoie dans la table `saves` de Supabase ; elle suit ensuite le joueur (un envoi au plus toutes les 10 s,
+et quand le jeu passe à l'arrière-plan). Les points 1 à 3 ci-dessous sont faits, avec une différence : **le serveur ne
+juge pas encore**, le téléphone écrit lui-même sa ligne (règles de
+`supabase/migrations/20261128190000_sauvegarde_en_ligne.sql`), donc un joueur peut encore tricher sur sa propre partie.
+Un envoi ne remplace la ligne que si personne d'autre ne l'a changée (`updated_at`) : si le joueur a joué sur un autre
+téléphone, c'est la partie du compte qui revient. « Supprimer mon compte » efface la ligne (pas encore le compte de
+Supabase Auth ni le jeton Apple : point 5). L'invité, lui, reste sur le téléphone (point 4 pas fait).
 
 Avec le serveur (étape 3), **le serveur devient le juge** :
 

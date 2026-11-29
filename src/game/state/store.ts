@@ -111,6 +111,12 @@ export function update<T>(change: (s: PlayerState) => T): T {
   return result;
 }
 
+/** Être prévenu à chaque changement de la partie (sauvegarde en ligne, cloud-save.ts). Renvoie de quoi se désabonner. */
+export function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
 export function replaceState(next: PlayerState): void {
   state = next;
   update(() => undefined);

@@ -2,11 +2,12 @@
 
 À lire en premier dans une nouvelle conversation (avec `CLAUDE.md`). Détail de chaque version : `docs/journal.md`.
 
-## Version en ligne : v0.77.0
+## Version en ligne : v0.79.0
 
-- **v0.77.0** (29/11, travail de nuit demandé par le propriétaire) : combats bien plus courts (tous les coups en même
+- **v0.79.0** (29/11, travail de nuit demandé par le propriétaire) : combats bien plus courts (tous les coups en même
   temps, combats longs montrés plus vite, même difficulté) et tutoriel refait (bulle + main à chaque étape, tout le reste
-  bloqué, impossible à passer). Détail : `docs/journal.md`, ligne v0.77.0. À faire vérifier par le propriétaire.
+  bloqué, impossible à passer). Détail : `docs/journal.md`, ligne v0.79.0. À faire vérifier par le propriétaire.
+- v0.78.0 : sauvegarde en ligne, connexion dans les applications ; TestFlight et APK Android faits le 28/11.
 
 - Site de test : https://faxprodcontact-rgb.github.io/Fuze-Arena-Hero-Battle/ (branche `claude/nifty-cori-j7efrw`).
 - Copie claude.ai : https://claude.ai/artifact/EigGhykFPgfeb7L1UoYfDX (version 108 = v0.76.0).
@@ -65,8 +66,10 @@
 1. **TestFlight** (demandé) : même méthode que le dépôt `faxprodcontact-rgb/AVA` (application Capacitor, signature,
    envoi automatique) ; Bundle ID `com.fuzearena.herobattle`, Team ID `UKTZN6C893` ; il faudra sans doute la clé d'API
    App Store Connect dans les secrets GitHub de ce dépôt. Connexion Google / Apple native dans l'appli (`signInWithIdToken`).
-2. **Sauvegarde en ligne** (étape serveur) : envoi de la partie à la liaison du compte, fenêtre « quelle partie garder ? »,
-   fonctions du serveur qui jugent les actions (`docs/connexion-comptes.md` §4 et §8).
+2. **Sauvegarde en ligne** : FAITE en v0.77.0 (28/11, `src/game/cloud-save.ts`, `docs/connexion-comptes.md` §4) pour
+   les comptes liés, sur le site. Connexion DANS les applications iPhone et Android : faite en v0.78.0 (navigateur du
+   téléphone + adresse de retour, `auth-supabase.ts`), à faire confirmer sur de vrais téléphones. Reste : les fonctions du
+   serveur qui jugent les actions.
 3. Petits restes : rayon d'Ophira qui dépasse vers l'ennemi du bord droit ; 7 petites coupes dans des attaques de base
    (Gribou, Kael, Oni brute, Ophira, Rook, Tessa, Ysolde : traînées fines) ; Eldra un peu forte, Nyrra / Jessa / Jarek un
    peu faibles ; un joueur simulé malchanceux encore lent ; l'accélération des étoiles pour un payeur peu nette.

@@ -19,6 +19,9 @@
     "vitest": "^3.2.7"
   },
   "dependencies": {
+    "@capacitor/app": "8.1.2",
+    "@capacitor/browser": "8.0.5",
+    "@capacitor/core": "8.6.3",
     "phaser": "^3.90.0",
     "preact": "^10.25.4"
   }

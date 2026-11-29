@@ -23,6 +23,15 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
   met pas `art/vecto/repos/`, le jeu montre alors l'image fixe), à republier à chaque envoi.
 - Publier : changer `src/game/version.ts`, `npx tsc --noEmit`, `npm test`, `npm run build`, une note courte dans
   `docs/journal.md`, commit, envoi, copie claude.ai.
+- **TestFlight** (28/11, même méthode qu'AVA) : GitHub → Actions → « TestFlight » → Run workflow. Le fichier
+  `.github/workflows/testflight.yml` vit sur la branche **`main`** (seul endroit où GitHub propose le bouton) et prend le
+  jeu sur la branche choisie (par défaut celle du site de test). Le jeu construit (`dist/`) est emballé en application
+  iPhone par Capacitor **pendant la fabrication** (rien dans le code du jeu, pas de dossier `ios/`), signé par Xcode avec
+  la clé App Store Connect (secrets `APPLE_TEAM_ID`, `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_P8`, la même clé
+  qu'AVA) puis envoyé. Bundle ID `com.fuzearena.herobattle`, version = `src/game/version.ts`, numéro = numéro de la
+  fabrication. Case « Essai seulement » : simulateur + captures d'écran, rien n'est envoyé. iPhone seulement, portrait.
+  Connexion Google / Apple **allumée** depuis la v0.78.0 : page dans le navigateur du téléphone, retour par
+  `com.fuzearena.herobattle://login-callback` (`startNative()` de `src/game/auth-supabase.ts`, `docs/connexion-comptes.md` §3).
 - Disposition (inspirée d'AFK Arena / Idle Heroes) : accueil = combat permanent (`idle-scene.ts`) avec médaillons sur
   les bords (colonnes repliables), coffre / Combattre / butin rapide en bas ; écran de préparation (`screens/prep.tsx`)
   avant chaque combat ; réglages par l'avatar (plus aucun outil de test dans le jeu depuis la v0.56.0 : les modes
@@ -85,10 +94,17 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
 - Interface : polices **Lilita One** (titres, chiffres) et **Fredoka** (textes), `font-synthesis: none`, jamais
   `fontStyle: 'bold'` dans Phaser. Composants communs : `ui/kit.tsx` (`HeroCard` = le héros en entier, `CardFigure`),
   `ui/chrome.tsx` (`ChromeDefs` posé une fois, jamais caché ; `BarArt` toujours **dernier enfant** de sa barre).
-  **Toutes les fenêtres s'ouvrent au milieu de l'écran.** Combats : **tous les coups en même temps** depuis la v0.77.0
+  **Toutes les fenêtres s'ouvrent au milieu de l'écran.** Combats : **tous les coups en même temps** depuis la v0.79.0
   (`together` de `fight-view.ts`, plus de « chacun son tour ») et un combat long montré plus vite (`fight-tempo.ts` : ~20 s
   au plus à l'écran, règles inchangées). Combat plein écran, interface qui flotte dessus (pause, pilules,
   AUTO/vitesse ronds, cartes des héros) : `hud-art.tsx` + `battle-scene.ts`. Tirage : `sections/summon-reveal.tsx` (le héros sort du portail, plus de cartes).
+- **Sauvegarde en ligne** (v0.77.0, 28/11) : la partie d'un compte lié est gardée dans Supabase (table `saves`) et suit
+  le joueur d'un téléphone à l'autre ; l'invité reste sur le téléphone. Tout est dans `src/game/cloud-save.ts` (règles en
+  tête du fichier), fenêtre « Quelle partie garder ? » dans `ui/sign-in.tsx`. Le téléphone écrit encore lui-même sa
+  ligne (pas de fonctions du serveur) : `docs/connexion-comptes.md` §4.
+- **Application Android** (28/11) : GitHub → Actions → « Application Android (.apk) » (`apk.yml` sur `main`, même principe
+  que TestFlight) ; fichier public : `https://github.com/faxprodcontact-rgb/Fuze-Arena-Hero-Battle/releases/download/android/Fuze-Arena.apk`.
+  Clé de signature d'essai dans les secrets `ANDROID_KEYSTORE_B64` / `ANDROID_KEYSTORE_PASSWORD` (copie sur le Mac du propriétaire).
 - **Connexion Google / Apple** (26/11) : étape « Bienvenue » avant le nom (`NameScreen`), ligne du compte dans les
   Réglages, invité par défaut (champ `auth` de la sauvegarde) ; tout passe par `src/game/auth.ts` (éteint tant que
   `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` manquent : fenêtre « Bientôt disponible »). Comptes à créer, branchement,

@@ -34,3 +34,11 @@
 .auth-chip { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: #fff;
   box-shadow: inset 0 0 0 1px #747775; }
 .auth-chip.auth-apple { background: #000; color: #fff; box-shadow: none; }
+
+/* sauvegarde en ligne : l'état sous le compte lié, la fenêtre « quelle partie garder ? » */
+.auth-row .auth-id small.cloud-line.ok { color: #3ccf7a; }
+.cloud-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.cloud-card { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px; border-radius: 14px;
+  background: #ffffff10; box-shadow: inset 0 0 0 1px #ffffff1f; text-align: center; min-width: 0; }
+.cloud-card .cloud-name { font: 700 15px/1.2 var(--font); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cloud-card .cloud-nums { display: flex; flex-direction: column; align-items: center; gap: 4px; font: 600 13px/1.2 var(--font); }
