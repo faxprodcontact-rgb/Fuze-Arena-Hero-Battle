@@ -1,11 +1,10 @@
 // Aperçu d'une compétence (fiche d'un héros) : le héros seul lance sa compétence contre trois monstres,
 // puis la relance toutes les 2 secondes. Pas d'attaque de base, les monstres ne ripostent pas.
-import Phaser from 'phaser';
 import { Battle } from '../core/battle/engine';
 import { ENERGY_MAX, type UnitInit } from '../core/battle/types';
 import { monsterToUnit } from '../core/battle/units';
-import { FightScene, W } from './fight-view';
-import { killGame, releaseIdle } from './game-kill';
+import { FightScene } from './fight-view';
+import { show } from './stage';
 
 export const SKILL_H = 470;
 /** Vitesse des animations (moins de 1 = ralenti). */
@@ -98,17 +97,5 @@ export class SkillScene extends FightScene {
 
 /** Lance l'aperçu dans le cadre donné. Renvoie la fonction qui l'arrête. */
 export function runSkillPreview(parent: HTMLElement, hero: UnitInit): () => void {
-  releaseIdle();
-  const game = new Phaser.Game({
-    type: Phaser.AUTO,
-    parent,
-    width: W,
-    height: SKILL_H,
-    transparent: true,
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [],
-    banner: false,
-  });
-  game.scene.add('skill', SkillScene, true, { hero } satisfies SkillData);
-  return () => killGame(game);
+  return show({ parent, height: SKILL_H, mode: 'fit', center: 'both' }, 'skill', SkillScene, { hero } satisfies SkillData);
 }

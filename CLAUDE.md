@@ -152,7 +152,9 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
 - Un seul contour par personnage ou objet dessiné, ombres douces entre les morceaux (jamais un contour par morceau).
 - **iPhone (Safari) plante par manque de mémoire graphique** (26/11) : jamais de flou SVG (`feGaussianBlur`) sur une grande
   forme, jamais un morceau de grande planche affiché en l'agrandissant (une image par picto : `art/icons/<nom>.webp`),
-  jamais de bande d'images animée par carte, un seul `Phaser.Game` à la fois. Outils utilisés pour le
+  jamais de bande d'images animée par carte, **un seul `Phaser.Game` pour toute l'appli** (`src/game/stage.ts`, `show` ;
+  jamais de `new Phaser.Game` ailleurs ; dessins d'un combat chargés par `needImage` et gardés sous un plafond de 64 Mo,
+  `texture-budget.ts`). Outils utilisés pour le
   trouver (boîte noire `?diag=1`, `?leger=1`, test automatique `?bisect=1`) : retirés en v0.63.2, à retrouver dans
   l'historique git (`src/game/diag.ts`) si un plantage revient.
 - Écrans sans défilement quand c'est possible (vérifier sur plusieurs tailles de téléphone, encoche comprise).
@@ -172,6 +174,7 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
 | `src/game/state/` | État du joueur et **toutes ses actions** (`actions.ts` = la seule porte d'entrée ; à brancher sur le serveur plus tard) |
 | `src/game/ui/` | Menus (Preact) : `app.tsx` (coquille), `screens/*` (un fichier par écran), `kit.tsx`, `style.css` |
 | `src/game/fight-view.ts` | Base commune des scènes de combat (personnages, coups, chiffres) |
+| `src/game/stage.ts` | Le seul jeu Phaser de l'appli : chaque écran (accueil, combat, Colisée, aperçu) y affiche sa scène (`show`), le jeu dort entre deux |
 | `src/game/battle-scene.ts` | Écran de combat (Phaser), utilisé par tous les modes |
 | `src/game/idle-scene.ts` | Combat permanent de l'accueil (image du butin hors ligne) |
 | `src/game/hd-fight.ts` + `vecto-anim.ts` | Personnages au combat : leurs planches vectorielles (générées par `jeu_export_vecto.py`) et leur mise en scène |

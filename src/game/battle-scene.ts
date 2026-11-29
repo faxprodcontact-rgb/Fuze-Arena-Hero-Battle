@@ -15,7 +15,8 @@ import { headUrl } from './art';
 import { battleLook } from './look';
 import { setAuto, setSetting, setSpeed, type BattleRequest, type BattleResult } from './state/actions';
 import { getState } from './state/store';
-import { killGame, releaseIdle } from './game-kill';
+import { show } from './stage';
+import { needImage } from './texture-budget';
 
 /** Hauteur de base de l'écran de combat ; sur un téléphone plus allongé, l'écran s'étire (jusqu'à `H_MAX`) et le décor en profite. */
 export const H = 1280;
@@ -75,6 +76,8 @@ export class BattleScene extends FightScene {
     this.bigBoss = !!data.request.damageMode;
     this.look = battleLook(data.request.kind, data.request.title, data.request.dungeon?.kind);
     this.fondZoom = FOND_ZOOM;
+    // le jeu unique est transparent (l'accueil laisse voir le menu) : le combat pose son fond, dès le chargement
+    this.cameras.main.setBackgroundColor('#150f36');
     this.safe = data.safe ?? { top: 0, bottom: 0 };
   }
 
@@ -135,7 +138,7 @@ export class BattleScene extends FightScene {
     loadHudArt(this);
     // la tête de chaque héros pour sa carte (art/vecto/v/, refonte-graphique/ui-moderne/heros/tetes.py), lisse
     for (const u of this.req.heroes) {
-      if (!this.textures.exists(`tete-${u.defId}`)) this.load.image(`tete-${u.defId}`, headUrl(u.defId));
+      needImage(this, `tete-${u.defId}`, headUrl(u.defId));
     }
   }
 
@@ -371,23 +374,16 @@ export function runBattle(parent: HTMLElement, request: BattleRequest, done: (r:
   const cs = getComputedStyle(probe), k = W / (parent.clientWidth || W);
   const safe = { top: (Number.parseFloat(cs.paddingTop) || 0) * k, bottom: (Number.parseFloat(cs.paddingBottom) || 0) * k };
   probe.remove();
-  releaseIdle();
-  const game = new Phaser.Game({
-    type: Phaser.AUTO,
-    parent,
-    width: W,
-    height: Math.max(H, Math.min(H_MAX, Math.round((W * (parent.clientHeight || H)) / (parent.clientWidth || W)))),
-    backgroundColor: '#150f36',
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_HORIZONTALLY },
-    scene: [],
-  });
-  game.scene.add('battle', BattleScene, true, {
+  const height = Math.max(H, Math.min(H_MAX, Math.round((W * (parent.clientHeight || H)) / (parent.clientWidth || W))));
+  // le jeu unique (stage.ts) ; `done` arrête le combat dès qu'il a rendu son résultat
+  let stop = (): void => undefined;
+  stop = show({ parent, height, mode: 'fit', center: 'h' }, 'battle', BattleScene, {
     request,
     done: (r: BattleResult) => {
       done(r);
-      setTimeout(() => killGame(game), 0);
+      stop();
     },
     safe,
   } satisfies BattleSceneData);
-  return () => killGame(game);
+  return () => stop();
 }

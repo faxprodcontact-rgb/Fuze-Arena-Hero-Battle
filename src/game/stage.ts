@@ -81,8 +81,9 @@ export function show(frame: Frame, key: SceneKey, scene: new (...args: never[]) 
   whenFree(g, () => {
     if (!turns.isCurrent(id)) return;
     clear(g);
-    // une scène neuve à chaque fois (clé unique) : rien ne reste du combat d'avant
-    const sc = g.scene.add(`${key}-${id}`, scene, true, data);
+    // une scène neuve à chaque fois : rien ne reste du combat d'avant (hors d'une image, retirer puis remettre la même
+    // clé est immédiat ; la clé est celle que la scène se donne, voir son constructeur)
+    const sc = g.scene.add(key, scene, true, data);
     sc?.events.once(Phaser.Scenes.Events.CREATE, () => noteTextures(sc));
     g.loop.wake();
   });

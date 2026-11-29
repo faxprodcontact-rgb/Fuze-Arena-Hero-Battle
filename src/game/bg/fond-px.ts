@@ -9,6 +9,7 @@
 import Phaser from 'phaser';
 import { FOND_VECTO } from '../fond-vecto';
 import { artUrl } from '../art-url';
+import { needImage } from '../texture-budget';
 
 export type PxFond = keyof typeof FOND_VECTO;
 
@@ -29,8 +30,8 @@ const key = (fond: string) => `vxf-${fond}`;
 
 /** À appeler dans `preload` : l'image fixe et la planche du fond. */
 export function loadPxFond(sc: Phaser.Scene, fond: PxFond) {
-  if (!sc.textures.exists(key(fond))) sc.load.image(key(fond), artUrl(`art/vecto/fonds/${fond}.webp`));
-  if (!sc.textures.exists(`${key(fond)}-anim`)) sc.load.image(`${key(fond)}-anim`, artUrl(`art/vecto/fonds/${fond}-anim.webp`));
+  needImage(sc, key(fond), artUrl(`art/vecto/fonds/${fond}.webp`));
+  needImage(sc, `${key(fond)}-anim`, artUrl(`art/vecto/fonds/${fond}-anim.webp`));
 }
 
 /** Un hasard à graine (le même à chaque combat : les particules ont toujours le même ballet). */
