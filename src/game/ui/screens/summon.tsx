@@ -3,7 +3,7 @@
 // puis les fragments. Le tirage lui-même (portail qui s'avance, s'ouvre, héros qui sortent) est dans
 // sections/summon-reveal.tsx ; le portail et son estrade dans sections/summon-gate.tsx.
 import {
-  BASIC_SUMMON_RATES, FAVORITE_GUARANTEE, FEATURED_BANNER, LEGENDARY_PITY, SUMMON_RATES, WISHLIST_SIZE, type SummonKind,
+  BASIC_SUMMON_RATES, FAVORITE_GUARANTEE, LEGENDARY_PITY, SUMMON_RATES, WISHLIST_SIZE, type SummonKind,
 } from '../../../core/data/summon';
 import { activeWishlist, favoriteShare, featuredLegends } from '../../../core/summon';
 import { HEROES, heroDef } from '../../../core/data/heroes';
@@ -16,6 +16,7 @@ import { GateStage } from '../sections/summon-gate';
 import { kindTone, rememberCast } from '../sections/summon-reveal';
 import {
   adsLeft, claimFragments, setWishFavorite, summon, summonCost, toggleWish, watchAd, wishCandidates, wishFavorite,
+  currentBanner,
 } from '../../state/actions';
 import { useGame } from '../../state/store';
 import { Bar, Btn, Cur, HeroCard, Icon, Modal } from '../kit';
@@ -30,7 +31,7 @@ type Kind = SummonKind;
 const KINDS: Kind[] = ['basic', 'normal', 'featured'];
 
 /** Le nom d'un portail (le spécial porte le nom de son groupe). */
-const kindName = (k: Kind) => (k === 'featured' ? t(`banner.${FEATURED_BANNER.id}`) : t(`summon.${k}`));
+const kindName = (k: Kind) => (k === 'featured' ? t(`banner.${currentBanner().id}`) : t(`summon.${k}`));
 
 /** Le signe de chaque portail : son parchemin (simple, normal ; rouge pour le spécial, sa propre monnaie). */
 const KIND_CUR: Record<Kind, 'basicScrolls' | 'scrolls' | 'redScrolls'> = { basic: 'basicScrolls', normal: 'scrolls', featured: 'redScrolls' };
@@ -213,7 +214,7 @@ function oddsOf(kind: Kind, wishlist: readonly string[] = [], favorite?: string)
     const total = rates[r] ?? 0;
     // portail normal avec une liste de vœux complète : ses Légendaires sont ceux de la liste (core/summon.ts, summonOne)
     const withWish = kind === 'normal' && r === 'legendary' && wished.length > 0;
-    const defs = kind === 'featured' && r === 'legendary' ? featuredLegends()
+    const defs = kind === 'featured' && r === 'legendary' ? featuredLegends(currentBanner())
       : withWish ? wished : HEROES.filter((h) => h.rarity === r);
     const share = (id: string) => !withWish ? 1 / defs.length
       : id === favorite ? favShare : (1 - favShare) / (defs.length - 1);
@@ -241,7 +242,7 @@ export function OddsModal() {
           {KINDS.map((k) => (
             <button class={`odds2-kind${kind === k ? ` on ${btClass('or', 's')}` : ''}`} aria-pressed={kind === k} onClick={() => pick(k)}>
               <Icon name={KIND_CUR[k]} size={24} />
-              <span>{k === 'featured' ? t(`banner.${FEATURED_BANNER.id}.short`) : t(`summon.${k}Short`)}</span>
+              <span>{k === 'featured' ? t(`banner.${currentBanner().id}.short`) : t(`summon.${k}Short`)}</span>
             </button>
           ))}
         </div>

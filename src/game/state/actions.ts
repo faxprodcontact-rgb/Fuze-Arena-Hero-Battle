@@ -22,7 +22,7 @@ import {
 } from '../../core/data/modes';
 import { FRAGMENTS_PER_COPY, LADDER, RARITY_RULES } from '../../core/data/stars';
 import { levelCap } from '../../core/data/stats';
-import { FEATURED_BANNER, WISHLIST_SIZE } from '../../core/data/summon';
+import { WISHLIST_SIZE, bannerAt, eventEndsAt, eventIdAt, eventPeriod, type FeaturedBanner } from '../../core/data/summon';
 import { CHAT_PHRASES, CHAT_STICKERS } from '../../core/data/chat';
 import {
   EVENT_BONUS_EVERY, EVENT_BONUS_VALUE, EVENT_BONUSES, EVENT_LEVELS, EVENT_TRIES_PER_DAY, eventScrolls, eventStage, eventXp, heroXpForLevel,
@@ -721,7 +721,7 @@ export function summon(kind: SummonKind, count: 1 | 10, free = false): Hero[] | 
     const out: Hero[] = [];
     for (let i = 0; i < count; i++) {
       const def = kind === 'basic' ? summonBasic(rng)
-        : kind === 'featured' ? summonFeatured(s.summon, rng)
+        : kind === 'featured' ? summonFeatured(s.summon, rng, currentBanner())
         : summonOne(s.summon, rng, s.wishlist, s.wishFavorite);
       out.push(addHero(s, def.id));
     }
@@ -1928,9 +1928,23 @@ export function setTutorial(step: number): void {
 
 // ---------- Le mode Événement (core/data/event.ts) ----------
 
+/** Calendrier d'événements (29/11, core/data/summon.ts) : le portail spécial ouvert maintenant. */
+export function currentBanner(): FeaturedBanner {
+  return bannerAt(now());
+}
+
+/** La période d'événement en cours (0 = les dragons du 27/11/2026) et sa fin. */
+export function currentEventPeriod(): number {
+  return eventPeriod(now());
+}
+export function currentEventEnd(): number {
+  return eventEndsAt(now());
+}
+
 /** L'état du mode pour l'événement en cours : un nouvel événement (portail d'événement changé) remet la difficulté à 1. */
 export function eventOf(s: PlayerState): EventState {
-  return s.event && s.event.id === FEATURED_BANNER.id ? s.event : { id: FEATURED_BANNER.id, difficulty: 1 };
+  const id = eventIdAt(now());
+  return s.event && s.event.id === id ? s.event : { id, difficulty: 1 };
 }
 
 export function eventTriesLeft(s: PlayerState): number {
@@ -1940,9 +1954,12 @@ export function eventTriesLeft(s: PlayerState): number {
 /** Les ennemis d'un niveau : une vague de 5 ; tous les 5 niveaux, un boss (le dernier de la zone en a deux vagues). */
 export function eventWaves(difficulty: number, level: number): UnitInit[][] {
   const bossy = level % 5 === 0;
+  // (29/11) une nouvelle zone à chaque période du calendrier d'événements : d'autres éléments et d'autres monstres,
+  // à la même force
+  const zone = eventPeriod(now());
   return buildWaves({
     power: stagePower(eventStage(difficulty, level)), count: 5, waves: level === EVENT_LEVELS ? 2 : 1,
-    element: chapterElement(difficulty * EVENT_LEVELS + level), seed: difficulty * 7919 + level * 104729,
+    element: chapterElement(difficulty * EVENT_LEVELS + level + zone * 3), seed: difficulty * 7919 + level * 104729 + zone * 131,
     boss: bossy ? BOSSES[(difficulty + level / 5) % BOSSES.length] : undefined,
   });
 }

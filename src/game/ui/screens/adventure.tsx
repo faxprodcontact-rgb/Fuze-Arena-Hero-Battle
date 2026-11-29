@@ -18,6 +18,8 @@ import { fmt, t } from '../../i18n';
 import {
   arenaPlan, claimMission, dungeonAttemptsLeft, eventAbandon, eventBattle, eventChooseBonus, eventOf, eventPlan, eventTriesLeft, markSeen, missionEnd,
   missionTemplate, opponentPower, refreshOpponents, towerPlan,
+  currentBanner,
+  currentEventEnd,
 } from '../../state/actions';
 import { isUnlocked, teamPower } from '../../state/selectors';
 import { now, useGame } from '../../state/store';
@@ -29,7 +31,6 @@ import { btClass } from '../buttons';
 import { ModeShop } from '../sections/boutiques-modes';
 import { open, openSub, prepare, startBattle, toast, type Sub } from '../nav';
 import { EVENT_BONUS_VALUE, EVENT_LEVELS, EVENT_SCROLL_LEVELS, EVENT_TRIES_PER_DAY, eventStage, type EventBonus } from '../../../core/data/event';
-import { FEATURED_BANNER } from '../../../core/data/summon';
 import { heroByUid } from '../../state/selectors';
 import { jokerId } from '../../../core/data/heroes';
 
@@ -313,7 +314,7 @@ function EventMode() {
       <section class="av-panel ev-panel">
         <div class="ev-head">
           <span class="ev-diff"><Icon name="redScrolls" size={20} />{t('event.difficulty', { n: ev.difficulty })}</span>
-          <span class="ev-name">{t(`banner.${FEATURED_BANNER.id}`)}</span>
+          <span class="ev-name">{t(`banner.${currentBanner().id}`)}<small class="ev-ends"><Icon name="hourglass" size={14} />{t('event.ends', { n: Math.max(1, Math.ceil((currentEventEnd() - now()) / 86_400_000)) })}</small></span>
         </div>
         {/* le chemin, sur le décor du clan du niveau à jouer */}
         <div class="ev-map av-scene" style={sceneVar(battleLook('event', `${ev.difficulty}-${level}`).fond)}>

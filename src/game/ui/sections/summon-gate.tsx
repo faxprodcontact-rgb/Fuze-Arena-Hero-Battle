@@ -12,7 +12,8 @@
 //   couleur de la rareté pendant le tirage) ; la pierre, elle, ne change jamais.
 // Repère du portail : viewBox « -150 -150 300 278 », centre de l'anneau en (0, 0), le sol (dessous du socle) en y = 128,
 // c'est-à-dire tout en bas de la boîte : on pose la boîte sur le dessus de l'estrade.
-import { FEATURED_BANNER, type SummonKind } from '../../../core/data/summon';
+import type { SummonKind } from '../../../core/data/summon';
+import { currentBanner } from '../../state/actions';
 import { spark } from '../portal';
 
 const f = (n: number) => n.toFixed(1);
@@ -392,14 +393,14 @@ export function GateStage({ kind, casting }: { kind: SummonKind; casting: boolea
       <Gate uid="tab" class="sg-stage-gate" />
       {featured && (
         <span class="sg-orbit" aria-hidden="true">
-          {FEATURED_BANNER.sparks.map((c, i) => <i style={{ '--c': c, '--i': i } as never}><b style={{ animationDelay: `${-i * 0.55}s` }} /></i>)}
+          {currentBanner().sparks.map((c, i) => <i style={{ '--c': c, '--i': i } as never}><b style={{ animationDelay: `${-i * 0.55}s` }} /></i>)}
         </span>
       )}
       <span class="sg-swap" key={kind} />
       <span class="sg-motes" aria-hidden="true">
         {Array.from({ length: 12 }, (_, i) => (
           <i style={{ left: `${10 + ((i * 37) % 80)}%`, animationDelay: `${-i * 0.47}s`, animationDuration: `${3.2 + (i % 4) * 0.6}s`,
-            ...(featured ? { '--mote': FEATURED_BANNER.sparks[i % FEATURED_BANNER.sparks.length] } : {}) } as never} />
+            ...(featured ? { '--mote': currentBanner().sparks[i % currentBanner().sparks.length] } : {}) } as never} />
         ))}
       </span>
     </div>

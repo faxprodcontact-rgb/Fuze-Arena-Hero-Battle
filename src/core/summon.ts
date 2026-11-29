@@ -1,7 +1,7 @@
 // Invocations : tirage de la rareté, puis d'un héros de cette rareté.
 import { HEROES, heroDef } from './data/heroes';
 import {
-  BASIC_SUMMON_RATES, FAVORITE_GUARANTEE, FEATURED_BANNER, LEGENDARY_PITY, SUMMON_RATES, WISHLIST_SIZE, type FeaturedBanner,
+  BASIC_SUMMON_RATES, FAVORITE_GUARANTEE, LEGENDARY_PITY, SUMMON_RATES, WISHLIST_SIZE, type FeaturedBanner,
 } from './data/summon';
 import { pick, type Rng } from './rng';
 import { RARITIES, type HeroDef, type Rarity } from './types';
@@ -78,12 +78,12 @@ export function summonOne(state: SummonState, rng: Rng, wishlist: readonly strin
 }
 
 /** Les Légendaires du portail spécial (ceux de la liste qui existent et sont bien Légendaires). */
-export function featuredLegends(banner: FeaturedBanner = FEATURED_BANNER): HeroDef[] {
+export function featuredLegends(banner: FeaturedBanner): HeroDef[] {
   return banner.heroes.map(heroDef).filter((h) => h.rarity === 'legendary');
 }
 
 /** Invocation spéciale : comme la normale, mais un Légendaire est toujours un des héros mis en avant. */
-export function summonFeatured(state: SummonState, rng: Rng, banner: FeaturedBanner = FEATURED_BANNER): HeroDef {
+export function summonFeatured(state: SummonState, rng: Rng, banner: FeaturedBanner): HeroDef {
   const rarity = rollWithPity(state, rng);
   return pick(rng, rarity === 'legendary' ? featuredLegends(banner) : BY_RARITY.get(rarity) ?? []);
 }

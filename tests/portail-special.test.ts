@@ -2,7 +2,9 @@
 // normal ; un Légendaire est toujours un des héros mis en avant (aujourd'hui les 4 dragons). Le reste ne change pas.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { HEROES, heroDef } from '../src/core/data/heroes';
-import { FEATURED_BANNER, LEGENDARY_PITY, SUMMON_RATES } from '../src/core/data/summon';
+import { BANNER_CYCLE, LEGENDARY_PITY, SUMMON_RATES } from '../src/core/data/summon';
+
+const FEATURED_BANNER = BANNER_CYCLE[0]!;
 import { createRng } from '../src/core/rng';
 import { featuredLegends, summonFeatured, summonOne } from '../src/core/summon';
 import { MAILS } from '../src/core/data/mail';
@@ -17,7 +19,7 @@ describe('le portail spécial', () => {
   it('met en avant les 4 dragons, tous Légendaires', () => {
     expect([...FEATURED_BANNER.heroes].sort()).toEqual(['angels-6', 'dragon-feu', 'dragon-terre', 'dragon-vent']);
     for (const id of FEATURED_BANNER.heroes) expect(heroDef(id).rarity).toBe('legendary');
-    expect(featuredLegends().length).toBe(FEATURED_BANNER.heroes.length);
+    expect(featuredLegends(FEATURED_BANNER).length).toBe(FEATURED_BANNER.heroes.length);
     expect(new Set(FEATURED_BANNER.heroes).size).toBe(FEATURED_BANNER.heroes.length);
   });
 
@@ -28,7 +30,7 @@ describe('le portail spécial', () => {
     const seen = new Set<string>();
     const N = 40000;
     for (let i = 0; i < N; i++) {
-      const h = summonFeatured(state, rng);
+      const h = summonFeatured(state, rng, FEATURED_BANNER);
       counts[h.rarity] = (counts[h.rarity] ?? 0) + 1;
       seen.add(h.id);
       if (h.rarity === 'legendary') expect(FEATURED_BANNER.heroes).toContain(h.id);
@@ -47,13 +49,13 @@ describe('le portail spécial', () => {
     const a = createRng(9), b = createRng(9);
     const sa = { pity: 0 }, sb = { pity: 0 };
     for (let i = 0; i < 3000; i++) {
-      const n = summonOne(sa, a), f = summonFeatured(sb, b);
+      const n = summonOne(sa, a), f = summonFeatured(sb, b, FEATURED_BANNER);
       expect(f.rarity).toBe(n.rarity);
       expect(sb.pity).toBe(sa.pity);
     }
     // le Légendaire garanti : au plus tard à la 40e invocation
     const s = { pity: LEGENDARY_PITY - 1 };
-    expect(summonFeatured(s, () => 0.01).rarity).toBe('legendary');
+    expect(summonFeatured(s, () => 0.01, FEATURED_BANNER).rarity).toBe('legendary');
     expect(s.pity).toBe(0);
   });
 

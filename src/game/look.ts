@@ -8,6 +8,8 @@
 import type { DungeonKind } from '../core/data/modes';
 import { STAGES_PER_CHAPTER } from '../core/data/economy';
 import { BOSS_ELEMENT } from '../core/data/monsters';
+import { eventPeriod } from '../core/data/summon';
+import { now } from './state/store';
 import { REGION_CHAPTERS, chapterElement, chapterOf, isRegionFinale, regionOf } from '../core/stages';
 import type { Element } from '../core/types';
 import { VECTO_ANIM } from './vecto-anim';
@@ -109,7 +111,8 @@ export function battleLook(kind: string, title: string, dungeon?: DungeonKind): 
     case 'event': {
       // le mode Événement (« 2-7 » = difficulté 2, niveau 7) : chaque niveau du chemin a son clan ; le grand boss au 20e
       const level = Number.parseInt(title.split('-')[1] ?? '1', 10) || 1;
-      return clanLook(CLANS[(level - 1) % CLANS.length]!, level % 5 === 0);
+      // (29/11) chaque période du calendrier d'événements commence par un autre clan
+      return clanLook(CLANS[(level - 1 + eventPeriod(now())) % CLANS.length]!, level % 5 === 0);
     }
     case 'guildBoss':
       return clanLook(bossClan(title), true);

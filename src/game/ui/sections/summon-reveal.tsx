@@ -21,10 +21,10 @@ import { sfx } from '../../audio';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { heroDef } from '../../../core/data/heroes';
 import { RARITIES, type Hero, type Rarity } from '../../../core/types';
-import { FEATURED_BANNER, type SummonKind } from '../../../core/data/summon';
+import type { SummonKind } from '../../../core/data/summon';
 import { ELEMENT_COLOR, RARITY_COLOR } from '../../art';
 import { t } from '../../i18n';
-import { newlyFound, summon, summonCost } from '../../state/actions';
+import { currentBanner, newlyFound, summon, summonCost } from '../../state/actions';
 import { useGame } from '../../state/store';
 import { HeroFigure } from '../hero-figure';
 import { Cur, HeroCard, Icon, Stars } from '../kit';
@@ -45,7 +45,8 @@ export function rememberCast(c: { kind: Kind; count: 1 | 10 } | null): void { la
 const TONES: Record<Kind | Rarity, readonly [string, string, string]> = {
   normal: ['#9b5cff', '#ffd36a', '#2a145e'],
   basic: ['#3b95ff', '#a9f3ff', '#12306b'],
-  featured: FEATURED_BANNER.tone,
+  // le portail spécial change avec le calendrier d'événements (29/11) : sa couleur est lue à chaque fois
+  get featured() { return currentBanner().tone; },
   common: ['#b9c2da', '#ffffff', '#3a3f5c'],
   rare: ['#2f8cff', '#8fe0ff', '#0f2f72'],
   epic: ['#a35cff', '#f0a8ff', '#35107a'],
@@ -229,7 +230,7 @@ function Reveal({ heroes, onAgain }: { heroes: Hero[]; onAgain: (h: Hero[]) => v
     sfx('summon-charge');
     const total = CHARGE[best]!;
     const g = gateCenter();
-    const extra = base === 'featured' ? FEATURED_BANNER.sparks : [];
+    const extra = base === 'featured' ? currentBanner().sparks : [];
     if (g) fx.current?.charge(g.x, g.y, g.r * 1.5, [TONES[base][0], TONES[base][1], '#ffffff', ...extra], total - 120);
     const ids: number[] = [];
     for (let k = 0; k <= best; k++) {
