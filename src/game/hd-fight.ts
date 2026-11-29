@@ -620,7 +620,13 @@ function beam(scene: Phaser.Scene, host: HdHost, src: HdView, dst: HdView, a: An
       // étiré jusqu'à la cible ; un peu plus épais quand il va loin (étiré seulement en long, il paraîtrait écrasé).
       // Jusqu'à ×6 : depuis l'écart du 26/11, un jet vers le rang du fond doit s'étirer ×4,5 à ×5 (à ×3, il s'arrêtait
       // en chemin, loin de la cible)
-      const stretch = Phaser.Math.Clamp(len / Math.max(20, (a.longueur ?? 100) * k), 0.5, 6);
+      let stretch = Phaser.Math.Clamp(len / Math.max(20, (a.longueur ?? 100) * k), 0.5, 6);
+      // (29/11, reste de la revue : le rayon d'Ophira vers l'ennemi du bord droit) le bout du rayon (sa lueur, au-delà de
+      // la cible) ne sort plus de l'écran : le rayon s'allonge un peu moins, sans jamais perdre plus d'un cinquième
+      const r = actor.ch.frames[cell]!;
+      const far = (r[4]! + r[2]! / actor.up) * k;
+      const room = dir > 0 ? scene.scale.width - 4 - p0.x : p0.x - 4;
+      if (far > 0 && far * stretch > room) stretch = Math.max(stretch * 0.8, room / far);
       c.setPosition(p0.x, p0.y).setScale(dir * stretch, Phaser.Math.Clamp(Math.sqrt(stretch), 0.85, 1.35)).setRotation(dir * Math.atan2(p1.y - p0.y, Math.abs(p1.x - p0.x)))
         .setDepth(Math.max(src.body.depth, dst.body.depth) + 3).setVisible(true);
       setCell(img, actor.key, actor.ch.frames, cell, k, actor.up);
