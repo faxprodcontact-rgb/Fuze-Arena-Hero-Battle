@@ -13,11 +13,12 @@ import { fmt, t } from '../../i18n';
 import {
   buyOffer, claimChest, claimPass, claimQuest, passLevel, questPoints,
   chooseName, deleteAccount, playerId, randomName, rename, setLang, setSetting,
+  campaignPlan, dungeonPlan, fixDefeat, towerPlan, type DefeatCause,
 } from '../../state/actions';
 import { now, useGame } from '../../state/store';
 import type { Gain } from '../../state/types';
 import { Art, Bar, Btn, Cur, HeroCard, Icon, ItemIcon, Modal, Sign, Tabs } from '../kit';
-import { close, open, toast } from '../nav';
+import { close, go, open, prepare, toast, type Lesson } from '../nav';
 import { Halo } from '../anim';
 import { AvatarRow } from './avatar';
 import { GemsTab, OffersTab, PassTab, RedScrollOffer } from '../sections/boutique-offres';
@@ -279,7 +280,7 @@ export function LegalModal({ doc }: { doc: LegalDoc | 'support' }) {
   );
 }
 
-export function GainModal({ title, gain, damage, win }: { title: string; gain: Gain; damage?: number; win?: boolean }) {
+export function GainModal({ title, gain, damage, win, lesson }: { title: string; gain: Gain; damage?: number; win?: boolean; lesson?: Lesson }) {
   // (29/11) un gain hors combat (le combat a déjà sonné sa victoire ou sa défaite)
   useEffect(() => { if (win === undefined && damage === undefined) sfx('reward'); }, []);
   const empty = !Object.keys(gain.currencies).length && !gain.heroes.length && !gain.items.length && !gain.fragments && !gain.xp;
@@ -287,6 +288,7 @@ export function GainModal({ title, gain, damage, win }: { title: string; gain: G
     <Modal title={title}>
       {win !== undefined && <div class="result-stage">{win && <Halo size={164} />}<Art class={`result-art ${win ? 'win' : 'lose'}`} name={win ? 'trophy' : 'defeat'} /></div>}
       {win !== undefined && <div class={`result-title ${win ? 'win' : 'lose'}`}>{win ? t('result.victory') : t('result.defeat')}</div>}
+      {lesson && <DefeatLesson lesson={lesson} />}
       {damage !== undefined && <p class="center">{t('result.damage')} : <b class="gold-text">{damage.toLocaleString('fr-FR')}</b></p>}
       <div class="gain">
         {Object.entries(gain.currencies).map(([k, v]) => <Cur k={k} n={v ?? 0} big />)}
@@ -298,6 +300,29 @@ export function GainModal({ title, gain, damage, win }: { title: string; gain: G
       {empty && damage === undefined && win !== true && <p class="center muted">{t('result.nothing')}</p>}
       <Btn kind="green" wide onClick={close}>{t('ok')}</Btn>
     </Modal>
+  );
+}
+
+/** Le picto muet de chaque cause de défaite (state/actions.ts, defeatCause). */
+const LESSON_ICON: Record<DefeatCause, string> = { notFull: 'heroes', noHealer: 'healer', misplaced: 'protector', levelUp: 'levelUp' };
+
+/**
+ * La défaite qui apprend (29/11/2026, décision du propriétaire) : un seul signe muet (la cause, sans phrase) et un bouton
+ * qui corrige ; après une correction de la section, la préparation du même combat s'ouvre pour réessayer tout de suite.
+ */
+function DefeatLesson({ lesson }: { lesson: Lesson }) {
+  const fix = () => {
+    close();
+    if (lesson.cause === 'levelUp') { go('heroes'); return; }
+    if (!fixDefeat(lesson.cause)) return;
+    const plan = lesson.mode === 'campaign' ? campaignPlan() : lesson.mode === 'tower' ? towerPlan() : lesson.dungeon ? dungeonPlan(lesson.dungeon) : null;
+    if (plan) prepare(plan);
+  };
+  return (
+    <div class="defeat-lesson">
+      <span class={`defeat-sign sign-${lesson.cause}`} aria-label={t(`lesson.${lesson.cause}`)}><Icon name={LESSON_ICON[lesson.cause]} size={44} /></span>
+      <Btn kind="gold" onClick={fix}><Icon name={lesson.cause === 'levelUp' ? 'levelUp' : 'heroes'} size={20} />{t('lesson.fix')}</Btn>
+    </div>
   );
 }
 

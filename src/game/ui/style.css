@@ -1626,3 +1626,10 @@ button.setting-row:active { filter: brightness(0.95); }
   .fuse-altar .fuse-needs { padding: 6px 8px; }
   .reset-lv { margin-top: 2px; font-size: 12px; }
 }
+
+/* la défaite qui apprend (29/11) : un signe muet (la cause) et le bouton qui corrige, sous le titre de la défaite */
+.defeat-lesson { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 4px 0 10px; animation: tuto-in 0.35s ease-out 0.4s backwards; }
+.defeat-sign { position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #ffb15c33, #ff4d5e22 70%); box-shadow: 0 0 0 2px #ffb15c88, 0 0 18px #ff8a3c55; }
+.defeat-sign::after { content: ''; position: absolute; right: -2px; top: -2px; width: 18px; height: 18px; border-radius: 50%;
+  background: #ff4d5e; box-shadow: 0 0 0 2px #2a2433; }

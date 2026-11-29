@@ -38,7 +38,7 @@ import { favoriteOf, summonBasic, summonFeatured, summonOne, wishedLegends } fro
 import type { SummonKind } from '../../core/data/summon';
 import type { Element, Hero } from '../../core/types';
 import { fresh, getState, now, replaceState, update } from './store';
-import { CRYSTAL_HOURS, formationOf, gearStatsOf, heroByUid, heroPower, idlePreview, isUnlocked, levelUpCost, resolveReward, slotLevel, teamPower, teamUnits } from './selectors';
+import { CRYSTAL_HOURS, canLevelUp, formationOf, gearStatsOf, heroByUid, heroPower, idlePreview, isUnlocked, levelUpCost, resolveReward, slotLevel, teamPower, teamUnits } from './selectors';
 import type { TeamKind } from './selectors';
 import type { ChatMessage, ArenaOpponent, AuthProvider, EventState, Friend, Gain, GuildWarState, MissionState, PlayerState, Wallet } from './types';
 
@@ -258,6 +258,87 @@ export function autoFormation(exclude: readonly number[] = [], team: TeamKind = 
       chief[1] = LEADER_SLOT;
     }
     editTeam(s, team, () => list);
+  });
+}
+
+// ---------- La défaite qui apprend (29/11/2026, décision du propriétaire) ----------
+// Après une défaite (campagne, tour, donjons), un seul signe muet montre une cause SÛRE et que le jeu sait corriger ;
+// rien n'est montré quand aucune n'est sûre (mieux vaut se taire qu'apprendre une mauvaise leçon).
+
+export type DefeatCause = 'notFull' | 'noHealer' | 'misplaced' | 'levelUp';
+const TANKS = new Set(['protector', 'warrior']);
+const FRONT = new Set<Slot>([0, 1]);
+const BACK = new Set<Slot>([3, 4]);
+
+function roleOf(s: PlayerState, uid: number): string {
+  const h = heroByUid(s, uid);
+  return h ? heroDef(h.defId).role : '';
+}
+
+/** La cause sûre d'une défaite, dans cet ordre : section incomplète, pas de soigneur, mal placés, niveaux à monter. */
+export function defeatCause(s: PlayerState = getState()): DefeatCause | null {
+  const team = s.formation;
+  const inTeam = new Set(team.map(([u]) => u));
+  const free = s.heroes.filter((h) => !inTeam.has(h.uid) && !isJoker(h.defId));
+  const busy = busyUids(s);
+  const usable = free.filter((h) => !busy.has(h.uid));
+  if (team.length < slotsAt(s.campaign.cleared) && usable.length) return 'notFull';
+  if (team.length && !team.some(([u]) => roleOf(s, u) === 'healer') && usable.some((h) => heroDef(h.defId).role === 'healer')) return 'noHealer';
+  const tankBack = team.some(([u, sl]) => BACK.has(sl) && TANKS.has(roleOf(s, u)));
+  const softFront = team.some(([u, sl]) => FRONT.has(sl) && !TANKS.has(roleOf(s, u)));
+  if (tankBack && softFront) return 'misplaced';
+  if (team.some(([u]) => { const h = heroByUid(s, u); return !!h && canLevelUp(s, h); })) return 'levelUp';
+  return null;
+}
+
+/** Les mêmes héros, chacun à son poste conseillé (les costauds devant d'abord), un chef au centre si possible. */
+function arrangeTeam(s: PlayerState) {
+  const order = ['protector', 'warrior', 'healer', 'marksman', 'support', 'assassin'];
+  const heroes = s.formation.map(([u]) => heroByUid(s, u)).filter((h): h is Hero => !!h)
+    .sort((a, b) => order.indexOf(heroDef(a.defId).role) - order.indexOf(heroDef(b.defId).role) || heroPower(s, b) - heroPower(s, a));
+  const taken = new Set<Slot>();
+  const list: [number, Slot][] = heroes.map((h) => {
+    const slot = PREFERRED_SLOTS[heroDef(h.defId).role]!.find((x) => !taken.has(x))!;
+    taken.add(slot);
+    return [h.uid, slot];
+  });
+  const center = list.find(([, sl]) => sl === LEADER_SLOT);
+  const chief = list.find(([u]) => !!heroDef(heroByUid(s, u)!.defId).talent);
+  if (chief && center && !heroDef(heroByUid(s, center[0])!.defId).talent && !TANKS.has(roleOf(s, center[0]))) {
+    center[1] = chief[1];
+    chief[1] = LEADER_SLOT;
+  }
+  s.formation = list;
+}
+
+/** Applique la correction d'une cause (la montée de niveau, elle, se fait dans l'écran des héros). */
+export function fixDefeat(cause: DefeatCause): boolean {
+  if (cause === 'levelUp') return false;
+  return update((s) => {
+    const busy = busyUids(s);
+    const usable = () => {
+      const inTeam = new Set(s.formation.map(([u]) => u));
+      return s.heroes.filter((h) => !inTeam.has(h.uid) && !isJoker(h.defId) && !busy.has(h.uid)).sort((a, b) => heroPower(s, b) - heroPower(s, a));
+    };
+    if (cause === 'notFull') {
+      for (const h of usable()) {
+        if (s.formation.length >= slotsAt(s.campaign.cleared)) break;
+        s.formation = [...s.formation, [h.uid, 0]];
+      }
+    } else if (cause === 'noHealer') {
+      const healer = usable().find((h) => heroDef(h.defId).role === 'healer');
+      if (!healer) return false;
+      if (s.formation.length >= slotsAt(s.campaign.cleared)) {
+        // le plus faible qui n'est pas un costaud laisse sa place
+        const out = [...s.formation].filter(([u]) => !TANKS.has(roleOf(s, u)))
+          .sort(([a], [b]) => heroPower(s, heroByUid(s, a)!) - heroPower(s, heroByUid(s, b)!))[0]
+          ?? [...s.formation].sort(([a], [b]) => heroPower(s, heroByUid(s, a)!) - heroPower(s, heroByUid(s, b)!))[0]!;
+        s.formation = s.formation.filter(([u]) => u !== out[0]);
+      }
+      s.formation = [...s.formation, [healer.uid, 0]];
+    }
+    arrangeTeam(s);
+    return true;
   });
 }
 

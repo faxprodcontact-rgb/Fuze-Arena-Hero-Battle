@@ -1,3 +1,7 @@
+/** La défaite qui apprend (29/11) : la cause sûre et le mode à rejouer après la correction. */
+export interface Lesson { cause: DefeatCause; mode: 'campaign' | 'tower' | 'dungeon'; dungeon?: DungeonKind }
+import type { DefeatCause } from '../state/actions';
+import type { DungeonKind } from '../../core/data/modes';
 import type { TeamKind } from '../state/selectors';
 // Navigation : onglet ouvert, sous-écran, fenêtres empilées, combat en cours, petit message.
 import { useEffect, useState } from 'preact/hooks';
@@ -11,7 +15,7 @@ export type Sub = Exclude<Feature, 'guild'> | null;
 
 export type Modal =
   | { type: 'hero'; uid: number }
-  | { type: 'gain'; title: string; gain: Gain; damage?: number; win?: boolean }
+  | { type: 'gain'; title: string; gain: Gain; damage?: number; win?: boolean; lesson?: Lesson }
   | { type: 'summon'; heroes: Hero[] }
   | { type: 'quests' }
   | { type: 'shop'; tab?: 'offers' | 'pass' | 'exchange' }

@@ -1,5 +1,5 @@
 /* FABRIQUÉ par refonte-graphique/ui-moderne/theme/pierre.ts — ne pas modifier à la main (relancer le script).
-   Essai d'habillage « pierre » (26/11) : allumé par ?theme=pierre (src/game/ui/theme.ts). 341 règles, 447 couleurs. */
+   Essai d'habillage « pierre » (26/11) : allumé par ?theme=pierre (src/game/ui/theme.ts). 342 règles, 448 couleurs. */
 /*  style.css  */
 :root:where([data-theme="pierre"]) {
     --c-bg-0: #131218;
@@ -482,6 +482,9 @@
 }
 :root:where([data-theme="pierre"]) .tile-arena {
     --tile: #6c6986
+}
+:where(:root[data-theme="pierre"]) .defeat-sign::after {
+    box-shadow: 0 0 0 2px #272631
 }
 /*  sections/avatar.css  */
 :where(:root[data-theme="pierre"]) .avatar-face {

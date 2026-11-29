@@ -7,7 +7,7 @@ import { runBattle } from '../scenes';
 import { fmt, t } from '../i18n';
 import { Backdrop } from './backdrop';
 import { BarArt, ChromeDefs, LevelShield, Medallion } from './chrome';
-import { ensureDay, finishBattle, type BattleRequest } from '../state/actions';
+import { defeatCause, ensureDay, finishBattle, type BattleRequest } from '../state/actions';
 import { getState, useGame } from '../state/store';
 import { tabDots } from './dots';
 import { Btn, Icon, RedDot, Sign } from './kit';
@@ -97,7 +97,7 @@ function TabBar({ tab }: { tab: Tab }) {
 function ModalView({ modal }: { modal: Modal }) {
   switch (modal.type) {
     case 'hero': return <HeroDetail uid={modal.uid} />;
-    case 'gain': return <GainModal title={modal.title} gain={modal.gain} damage={modal.damage} win={modal.win} />;
+    case 'gain': return <GainModal title={modal.title} gain={modal.gain} damage={modal.damage} win={modal.win} lesson={modal.lesson} />;
     case 'summon': return <SummonResult heroes={modal.heroes} />;
     case 'quests': return <QuestsModal />;
     case 'shop': return <ShopModal tab={modal.tab} />;
@@ -141,7 +141,13 @@ function BattleOverlay({ request }: { request: BattleRequest }) {
       const named = request.kind === 'campaign' || request.kind === 'tower' || request.kind === 'dungeon';
       const title = `${t(`mode.${request.kind}`)}${named ? ` ${request.title}` : ''}`;
       if (request.damageMode) open({ type: 'gain', title, gain, damage: result.damage });
-      else open({ type: 'gain', title, gain, win: result.win });
+      else {
+        // la défaite qui apprend (29/11) : une cause sûre et sa correction, seulement là où la section principale combat
+        const mode = request.kind === 'campaign' || request.kind === 'tower' || request.kind === 'dungeon' ? request.kind : null;
+        const cause = !result.win && mode ? defeatCause() : null;
+        const lesson = cause && mode ? { cause, mode, dungeon: request.dungeon?.kind } : undefined;
+        open({ type: 'gain', title, gain, win: result.win, lesson });
+      }
     });
   }, [request]);
   // le combat se dessine dans la zone sûre (sous l'encoche, au-dessus de la barre de geste) : le cadre intérieur n'a pas de marge
