@@ -2,7 +2,10 @@
 
 À lire en premier dans une nouvelle conversation (avec `CLAUDE.md`). Détail de chaque version : `docs/journal.md`.
 
-## Version en ligne : v0.80.3
+## Version en ligne : v0.81.0
+
+- **v0.81.0** (29/11) : sons et musique (4 musiques chill house Pixabay, 27 effets ; `src/game/audio.ts`, `outils-audio/`).
+  À faire écouter au propriétaire. Licences : `outils-audio/SOURCES.md`.
 
 - **v0.80.3** (29/11) : revue complète et corrections (sauvegarde en ligne, connexion, version minimum, favori de la liste
   de vœux, copie de secours, écrans). Rapport et décisions du propriétaire : https://claude.ai/artifact/7yfjBYX7RUkG2NZtVE7Eze ;

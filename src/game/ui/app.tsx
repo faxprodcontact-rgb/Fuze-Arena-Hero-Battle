@@ -1,4 +1,5 @@
 // L'application : barre du haut, raccourcis, onglets, fenêtres et combat.
+import { musicFor, setMusic } from '../audio';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { accountXpForLevel } from '../../core/data/modes';
 import { heroImage } from '../art';
@@ -167,6 +168,8 @@ export function App() {
   const nav = useNav();
   const [, setClock] = useState(0);
   const [tooOld, setTooOld] = useState(false);
+  // (29/11) la musique de l'écran : accueil, menus, combat, Événement et boss (audio.ts)
+  useEffect(() => setMusic(musicFor(nav.tab, nav.battle)), [nav.tab, nav.battle]);
   // (29/11) applis iPhone / Android : trop vieilles par rapport au minimum publié sur le site → mise à jour d'abord
   useEffect(() => void mustUpdate(APP_VERSION).then(setTooOld), []);
   useEffect(() => {

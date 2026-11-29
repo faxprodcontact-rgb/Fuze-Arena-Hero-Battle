@@ -1,5 +1,7 @@
 // Base commune des scènes de combat (combat, accueil, aperçu d'une compétence) : le décor animé du clan, les
 // personnages animés (planches vectorielles) et leurs coups (hd-fight.ts), les chiffres, les barres de vie.
+import { sfx, spellSound } from './audio';
+import type { Son } from './sons';
 import { EVEN } from './hd-tempo';
 import Phaser from 'phaser';
 import type { Battle } from '../core/battle/engine';
@@ -125,6 +127,8 @@ export abstract class FightScene extends Phaser.Scene {
   protected xSquash = 1;
   /** Le décor agrandi (combat plein écran : son sol va jusqu'en bas, sous les cartes des héros). */
   protected fondZoom = 1;
+  /** Sans bruits de combat (29/11 : le combat permanent de l'accueil reste silencieux, la musique suffit). */
+  protected quiet = false;
   /** Premier plan du décor (il passe devant les combattants, s'efface pendant les compétences). */
   private fg: Phaser.GameObjects.GameObject[] = [];
   /** Bas du terrain (pour l'assombrir en entier). */
@@ -526,6 +530,7 @@ export abstract class FightScene extends Phaser.Scene {
   /** Il tombe (fx-death.ts) : monstre, héros, boss ou grand boss. */
   private kill(v: View) {
     v.dying = true;
+    this.playSfx('ko');
     v.fx.sync([], false);
     v.hd?.halt();
     v.sprite.setAngle(0);
@@ -595,10 +600,16 @@ export abstract class FightScene extends Phaser.Scene {
           this.onWave(e.index);
           break;
         case 'end':
+          this.playSfx(e.win ? 'victory' : 'defeat');
           this.onEnd(e.win);
           break;
       }
     }
+  }
+
+  /** Un son de combat (audio.ts), sauf dans un combat silencieux (accueil). */
+  protected playSfx(name: Son | null, volume = 1) {
+    if (name && !this.quiet) sfx(name, volume);
   }
 
   /** Un éclair de lumière bref au point d'impact, avec une onde qui s'élargit. */
@@ -655,6 +666,9 @@ export abstract class FightScene extends Phaser.Scene {
       const name = this.text(src.body.x, src.body.y + src.barY - 34, t(`skill.${skill?.id ?? ''}`), 28, hero ? '#ffe27a' : '#ff8a8a').setDepth(2000);
       this.tweens.add({ targets: name, y: name.y - 30, alpha: 0, delay: 650 / speed, duration: 450 / speed, onComplete: () => name.destroy() });
     }
+    const genre = src.hd.ch.anims[which].genre;
+    this.playSfx(which === 'speciale' ? spellSound(src.unit.element) : genre === 'melee' ? 'swing' : genre === 'tir' ? 'shoot' : 'cast',
+      which === 'speciale' ? 1 : 0.8);
     const ms = hdStrike(this, this.hdHost, src, which, hits, speed, skill);
     // une frappe qui soigne aussi son équipe (hors sort d'équipe, qui les montre lui-même) : soins et boucliers au coup
     if (src.hd.ch.anims[which].genre !== 'equipe') {
@@ -669,6 +683,8 @@ export abstract class FightScene extends Phaser.Scene {
   private showHit(hit: Hit, big: boolean) {
     const v = this.views.get(hit.target);
     if (!v) return;
+    if (!hit.dot) this.playSfx(hit.kind === 'damage' ? (hit.crit ? 'crit' : 'hit') : hit.kind === 'miss' ? 'miss'
+      : hit.kind === 'shield' ? 'shield' : hit.kind === 'heal' || hit.kind === 'revive' ? 'heal' : null, hit.kind === 'damage' && !big ? 0.8 : 1);
     if (hit.kind === 'damage') {
       v.hp = Math.max(0, v.hp - hit.amount);
       // le coup qui tue : il tombe tout de suite, sans attendre la fin de l'animation de celui qui frappe

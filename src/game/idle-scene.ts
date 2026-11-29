@@ -26,6 +26,9 @@ export class IdleScene extends FightScene {
   private pause = 0;
   private seed = 1;
 
+  /** (29/11) le combat permanent de l'accueil reste silencieux : seule la musique joue */
+  protected quiet = true;
+
   constructor() {
     super('idle');
   }

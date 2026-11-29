@@ -2,6 +2,7 @@
 // pierre grise baigné de la couleur de l'élément, à la place du fond blanc).
 // Ce qui manque est grisé et montre ce qu'il faut. Toucher une case permet de choisir quel héros sacrifier.
 // En dessous, tous les héros, ceux qu'on peut fusionner en premier.
+import { sfx } from '../../audio';
 import { useState } from 'preact/hooks';
 import { heroDef } from '../../../core/data/heroes';
 import { canGainStar } from '../../../core/fusion';
@@ -91,6 +92,7 @@ export function FusionPage({ uid }: { uid?: number }) {
           </div>
           <Btn kind="gold" wide disabled={!needs.ready} onClick={() => {
             if (fuse(target.uid, needs.consumed)) {
+              sfx('fusion');
               setPicks(undefined);
               setEditing(undefined);
               toast('★');

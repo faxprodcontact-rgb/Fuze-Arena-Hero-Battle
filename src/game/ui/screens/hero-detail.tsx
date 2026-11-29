@@ -6,6 +6,7 @@
 // geste) passent au héros d'avant ou d'après. Dessous : sa puissance entre de petits ronds (élément, rôle, attributs,
 // section) ; une rangée d'attributs (niveau bien visible, PV, ATQ, DÉF, vitesse) ; le niveau +1 ; les actions
 // (retour, équipement, fusion, Renaissance).
+import { sfx } from '../../audio';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { applyStatMods } from '../../../core/battle/engine';
 import { AWAKEN_SKILL, AWAKEN_STARS, heroDef } from '../../../core/data/heroes';
@@ -240,8 +241,8 @@ export function HeroDetail({ uid }: { uid: number }) {
       {cost ? (
         <div class="hx-lvrow">
           <span class="hx-cost"><Cur k="gold" n={cost.gold} /><Cur k="essence" n={cost.essence} /></span>
-          <Btn kind="green" class="tuto-levelup hx-lvup" disabled={!can} onClick={() => levelUp(uid)}><Icon name="levelUp" size={22} />{t('detail.levelUp')}</Btn>
-          <Btn kind="green" class="hx-lv10" disabled={!can} onClick={() => levelUp(uid, 10)}>{t('detail.levelUp10')}</Btn>
+          <Btn kind="green" class="tuto-levelup hx-lvup" disabled={!can} onClick={() => { if (levelUp(uid)) sfx('levelup'); }}><Icon name="levelUp" size={22} />{t('detail.levelUp')}</Btn>
+          <Btn kind="green" class="hx-lv10" disabled={!can} onClick={() => { if (levelUp(uid, 10)) sfx('levelup'); }}>{t('detail.levelUp10')}</Btn>
         </div>
       ) : (
         <div class="hx-lvrow hx-capped">

@@ -1,4 +1,5 @@
 // Point d'entrée du jeu.
+import { startAudio } from './audio';
 import { render } from 'preact';
 // le style commun d'abord : les fichiers des sections (ui/sections/*.css, importés par leurs écrans) passent après lui
 import './ui/style.css';
@@ -28,6 +29,8 @@ installSigns();
 installButtons();
 render(<App />, document.getElementById('game')!);
 watchUpdates();
+// sons et musique (audio.ts) : ils démarrent au premier toucher
+startAudio();
 // retour de Google / Apple (connexion branchée seulement, auth.ts) : le compte est lié à la partie
 // (29/11 : si le morceau de la connexion ne se charge pas, la sauvegarde en ligne démarre quand même)
 void finishSignIn().catch(() => null).then((r) => {

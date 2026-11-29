@@ -1,4 +1,5 @@
 // Fenêtres : quêtes, boutique et passe, réglages, récompenses, pub simulée, confirmation.
+import { sfx } from '../../audio';
 import { useEffect, useState } from 'preact/hooks';
 import {
   AD_SECONDS, ARENA_LEAGUES, ARENA_SHOP, DAILY_CHESTS, DAILY_QUESTS, GUILD_SHOP, PASS_LEVELS, PASS_POINTS_PER_LEVEL,
@@ -279,6 +280,8 @@ export function LegalModal({ doc }: { doc: LegalDoc | 'support' }) {
 }
 
 export function GainModal({ title, gain, damage, win }: { title: string; gain: Gain; damage?: number; win?: boolean }) {
+  // (29/11) un gain hors combat (le combat a déjà sonné sa victoire ou sa défaite)
+  useEffect(() => { if (win === undefined && damage === undefined) sfx('reward'); }, []);
   const empty = !Object.keys(gain.currencies).length && !gain.heroes.length && !gain.items.length && !gain.fragments && !gain.xp;
   return (
     <Modal title={title}>

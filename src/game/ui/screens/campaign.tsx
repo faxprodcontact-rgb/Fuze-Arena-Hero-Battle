@@ -1,5 +1,6 @@
 // Accueil : la section se bat en continu (c'est elle qui remplit le butin).
 // Sur les bords : quêtes, passe, offres, classement, tchat. En bas : coffre, Combattre, butin rapide.
+import { sfx } from '../../audio';
 import { loginCalendar, mailWaiting } from '../../state/actions';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -105,7 +106,7 @@ export function CampaignScreen({ running }: { running: boolean }) {
 
       <div class="dock">
         <button class={`dock-chest${loot.hours >= 2 ? ' ready' : ''}${loot.full ? ' full' : ''}`}
-          onClick={() => open({ type: 'gain', title: t('camp.loot'), gain: collectIdle() })}>
+          onClick={() => { sfx('chest'); open({ type: 'gain', title: t('camp.loot'), gain: collectIdle() }); }}>
           <span class="dock-pic"><Icon name={loot.full ? 'chestOpen' : loot.hours >= 2 ? 'chestReady' : 'chestClosed'} size={62} /></span>
           <span class="dock-time">{h} h {String(m).padStart(2, '0')}</span>
           <span class="dock-bar"><span style={{ width: `${(loot.hours / OFFLINE_CAP_HOURS) * 100}%` }} /></span>
