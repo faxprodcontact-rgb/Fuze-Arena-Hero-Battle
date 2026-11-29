@@ -20,7 +20,7 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
   `.github/workflows/site-test.yml` (branche `gh-pages`, jamais à la main). Les téléphones se mettent à jour seuls
   (`src/game/updater.ts`, `version.json`). Copie claude.ai : https://claude.ai/artifact/EigGhykFPgfeb7L1UoYfDX (`dist/`,
   CSS dans la page, plusieurs fichiers `assets/` : publier les nouveaux, retirer les anciens ; **511 fichiers au plus** : on n'y
-  met pas `art/vecto/repos/`, le jeu montre alors l'image fixe), à republier à chaque envoi.
+  met pas `art/vecto/repos/`, le jeu montre alors l'image fixe ; ni les pages légales `*.html`, `icone-512/1024.png`), à republier à chaque envoi.
 - Publier : changer `src/game/version.ts`, `npx tsc --noEmit`, `npm test`, `npm run build`, une note courte dans
   `docs/journal.md`, commit, envoi, copie claude.ai.
 - **TestFlight** (28/11, même méthode qu'AVA) : GitHub → Actions → « TestFlight » → Run workflow. Le fichier
