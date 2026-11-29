@@ -455,6 +455,9 @@
 :where(:root[data-theme="pierre"]) .tuto-ring {
     box-shadow: 0 0 0 9999px #111115a6, 0 0 18px #ffb53a
 }
+:where(:root[data-theme="pierre"]) .tuto-say {
+    background: linear-gradient(180deg, #373544, #24232c)
+}
 :root:where([data-theme="pierre"]) .hall-power {
     background: #1c1b23d9
 }
@@ -1214,9 +1217,6 @@ html:where([data-theme="pierre"]) .screen.summon .sum-panel {
 }
 :where(:root[data-theme="pierre"]) .sr-name {
     text-shadow: 0 2px 0 #15141a, 0 0 18px color-mix(in srgb, var(--rar) 70%, transparent)
-}
-:where(:root[data-theme="pierre"]) .sr-cell-plinth {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--rar) 45%, #7a7795) 0 42%, #2f2e3b 42% 100%)
 }
 :where(:root[data-theme="pierre"]) .odds2-kind {
     color: #cccbd6

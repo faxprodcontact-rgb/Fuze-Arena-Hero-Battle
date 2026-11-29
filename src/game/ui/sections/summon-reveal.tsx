@@ -26,7 +26,7 @@ import { t } from '../../i18n';
 import { newlyFound, summon, summonCost } from '../../state/actions';
 import { useGame } from '../../state/store';
 import { HeroFigure } from '../hero-figure';
-import { Cur, Icon, Stars } from '../kit';
+import { Cur, HeroCard, Icon, Stars } from '../kit';
 import { btClass } from '../buttons';
 import { close } from '../nav';
 import { Dais, GATE_VIEW, Gate } from './summon-gate';
@@ -376,10 +376,9 @@ function Reveal({ heroes, onAgain }: { heroes: Hero[]; onAgain: (h: Hero[]) => v
               return (
                 <button class={`sr-cell sr-r${RARITIES.indexOf(d.rarity)}`} style={{ '--rar': RARITY_COLOR[d.rarity], '--d': `${i * 45}ms` } as never}
                   onClick={(e) => { e.stopPropagation(); setFocus(h.uid); }}>
-                  <span class="sr-cell-fig">
-                    <span class="sr-cell-glow" />
-                    <span class="sr-cell-plinth" />
-                    <HeroFigure defId={h.defId} />
+                  {/* le héros dans sa carte (fond de sa rareté, étoiles), comme dans la liste des héros (demande du 29/11) */}
+                  <span class="sr-cell-card">
+                    <HeroCard hero={h} />
                     {newlyFound.has(h.uid) && <span class="sr-cell-new">{t('new')}</span>}
                   </span>
                   <span class="sr-cell-name">{d.name}</span>

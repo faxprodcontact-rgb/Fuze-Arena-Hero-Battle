@@ -344,22 +344,15 @@ html .screen.summon.sum-casting .sum-panel, html .screen.summon.sum-casting .sum
 .sr-dup { display: inline-flex; align-items: center; gap: 3px; padding: 1px 9px 2px 5px; border-radius: 999px; background: #ffffff1f; font: 400 14px/1 var(--font-title); color: #e4dcff; }
 @keyframes sr-pop { from { scale: 0; } }
 
-/* le récapitulatif (×10) : les héros en pied sur de petites dalles, du plus rare au moins rare */
-.sr-recap { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(5, 1fr); align-content: center; gap: 30px 6px; padding: 0 2px; }
+/* le récapitulatif (×10) : les héros dans leur carte (rareté, étoiles), du plus rare au moins rare (29/11) */
+.sr-recap { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(5, 1fr); align-content: center; gap: 14px 7px; padding: 0 8px; }
+.sr-cell-card { position: relative; width: 100%; }
+.sr-cell-card .hcard { width: 100%; }
 .sr-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 0; border: 0; background: none; color: #fff;
   animation: sr-cell 0.4s var(--d) cubic-bezier(.2, 1.4, .4, 1) backwards; }
 @keyframes sr-cell { from { opacity: 0; scale: 0.4; translate: 0 20px; } }
 .sr-cell:active { transform: scale(0.95); }
-.sr-cell-fig { position: relative; width: 100%; aspect-ratio: 200 / 240; }
-.sr-cell-fig .hfig { position: absolute; inset: 0; width: 100%; z-index: 1; transform: scale(1.28); transform-origin: 53% 95%; }
-.sr-cell-glow { position: absolute; left: 50%; top: 52%; width: 120%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; opacity: 0.5;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--rar) 80%, #fff), color-mix(in srgb, var(--rar) 35%, transparent) 55%, transparent); }
-.sr-r0 .sr-cell-glow { opacity: 0.22; } .sr-r2 .sr-cell-glow { opacity: 0.7; } .sr-r3 .sr-cell-glow { opacity: 1; animation: sr-aura-breathe 2.2s ease-in-out infinite; --aura: 1; }
-/* la petite dalle : un rectangle arrondi vu un peu de haut, liseré de la couleur de la rareté */
-.sr-cell-plinth { position: absolute; left: 8%; right: 8%; bottom: 1%; height: 12%; border-radius: 8px / 50%;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--rar) 45%, #5a48c4) 0 42%, #1c1356 42% 100%);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rar) 70%, transparent), 0 0 12px color-mix(in srgb, var(--rar) 50%, transparent); }
-.sr-cell-new { position: absolute; top: -2px; right: -4px; z-index: 2; padding: 1px 5px 2px; border-radius: 999px; font: 400 9.5px/1 var(--font-title); background: linear-gradient(180deg, #ff8a96, #ff4d63); box-shadow: 0 2px 6px #ff4d6380; }
+.sr-cell-new { position: absolute; top: -9px; left: 50%; translate: -50% 0; white-space: nowrap; z-index: 3; padding: 1px 5px 2px; border-radius: 999px; font: 400 9.5px/1 var(--font-title); background: linear-gradient(180deg, #ff8a96, #ff4d63); box-shadow: 0 2px 6px #ff4d6380; }
 .sr-cell-name { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font: 400 11px/1.1 var(--font-title); color: color-mix(in srgb, var(--rar) 45%, #fff); }
 
 /* les perles qui filent du portail vers la rangée du haut (×10) */
