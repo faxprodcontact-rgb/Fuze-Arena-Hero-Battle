@@ -211,6 +211,3 @@ vrai jeu jouée par un joueur automatique).
   de l'environnement cloud (pas par le connecteur, qui est l'ancien compte : n'y plus rien toucher pour le jeu) ;
   état et suite : `docs/connexion-comptes.md` §2.1 ; tables dans `supabase/migrations/`.
 - Code en anglais (noms de variables), commentaires et textes pour le propriétaire en français.
-- **Économie de crédits** (demande du propriétaire) : pas d'agents en parallèle ni de relecteur sans son accord ; peu
-  d'images, petites, sur la zone utile ; lire les fichiers par morceaux (`grep -n`, `sed -n`) ; une conversation par
-  petite tâche (le propriétaire vérifie lui-même et dit ce qu'il faut reprendre).
