@@ -2,7 +2,7 @@
 // enverront la demande au serveur (qui utilisera les mêmes règles de src/core) au lieu de calculer ici.
 import { LEADER_SLOT, type BattleInput, type Slot, type UnitInit } from '../../core/battle/types';
 import { heroToUnit } from '../../core/battle/units';
-import { stagePower } from '../../core/data/campaign';
+import { advisedPower, stagePower } from '../../core/data/campaign';
 import { incomePerHour, REWARDS, STAGE_REWARD_HOURS, STAGES_PER_CHAPTER } from '../../core/data/economy';
 import { HEROES, heroDef, isJoker, jokerId } from '../../core/data/heroes';
 import {
@@ -813,14 +813,14 @@ export function campaignPlan(): BattlePlan {
   const stage = s.campaign.cleared + 1;
   return {
     kind: 'campaign', title: `${chapterOf(stage)}-${((stage - 1) % STAGES_PER_CHAPTER) + 1}`,
-    waves: campaignWaves(stage), need: stagePower(stage), build: campaignBattle,
+    waves: campaignWaves(stage), need: advisedPower(stage), build: campaignBattle,
   };
 }
 
 export function towerPlan(): BattlePlan {
   const floor = getState().tower.floor + 1;
   return {
-    kind: 'tower', title: `${floor}`, need: stagePower(floor * TOWER_STAGE_PER_FLOOR),
+    kind: 'tower', title: `${floor}`, need: advisedPower(floor * TOWER_STAGE_PER_FLOOR),
     waves: towerWaves(floor), build: towerBattle,
   };
 }
@@ -836,11 +836,16 @@ export function dungeonPower(level: number): number {
   return stagePower(Math.max(1, level * DUNGEON_STAGE_PER_LEVEL));
 }
 
+/** La puissance conseillée d'un niveau de donjon (affichée ; `dungeonPower` fabrique les monstres). */
+export function dungeonAdvice(level: number): number {
+  return advisedPower(Math.max(1, level * DUNGEON_STAGE_PER_LEVEL));
+}
+
 /** Le prochain niveau d'un donjon (à combattre). */
 export function dungeonPlan(kind: DungeonKind): BattlePlan | null {
   const level = getState().dungeons[kind] + 1;
   if (level > DUNGEON_LEVELS) return null;
-  return { kind: 'dungeon', title: `${level}`, waves: dungeonWaves(kind, level), need: dungeonPower(level), dungeon: kind, build: () => dungeonBattle(kind) };
+  return { kind: 'dungeon', title: `${level}`, waves: dungeonWaves(kind, level), need: dungeonAdvice(level), dungeon: kind, build: () => dungeonBattle(kind) };
 }
 
 function dungeonWaves(kind: DungeonKind, level: number): UnitInit[][] {
@@ -2046,7 +2051,7 @@ export function eventBattle(): BattleRequest | null {
 export function eventPlan(): BattlePlan {
   const ev = eventOf(getState());
   return {
-    kind: 'event', title: `${ev.difficulty}-1`, waves: eventWaves(ev.difficulty, 1), need: stagePower(eventStage(ev.difficulty, 1)),
+    kind: 'event', title: `${ev.difficulty}-1`, waves: eventWaves(ev.difficulty, 1), need: advisedPower(eventStage(ev.difficulty, 1)),
     build: () => {
       const ok = update((s) => {
         const e = eventOf(s);

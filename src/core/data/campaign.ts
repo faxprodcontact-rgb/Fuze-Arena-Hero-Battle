@@ -39,3 +39,33 @@ export function curveFromAnchors(anchors: readonly Anchor[]): (stage: number) =>
 }
 
 export const stagePower = curveFromAnchors(CAMPAIGN_ANCHORS);
+
+// ---------- Puissance conseillée (affichée) ----------
+// La puissance de `stagePower` sert à FABRIQUER les monstres : y toucher changerait la difficulté. La puissance
+// CONSEILLÉE, affichée au joueur (campagne, tour, donjons, Événement), est mesurée à part sur le vrai jeu
+// (29/11/2026, demande du propriétaire : « on gagne souvent avec 70 % de la puissance affichée ») : une section qui l'a
+// gagne environ 3 fois sur 4. Facteur appliqué à `stagePower`, entre deux points il varie en ligne droite.
+// Mesure : `npx tsx simulations/puissance-conseillee.ts` (joueurs automatiques, voir docs/simulations.md).
+export const ADVICE_ANCHORS: { stage: number; factor: number }[] = [
+  { stage: 1, factor: 1 },
+  { stage: 1200, factor: 1 },
+];
+
+export function adviceFactor(stage: number): number {
+  const a = ADVICE_ANCHORS;
+  if (stage <= a[0]!.stage) return a[0]!.factor;
+  for (let i = 1; i < a.length; i++) {
+    if (stage <= a[i]!.stage) {
+      const k = (stage - a[i - 1]!.stage) / (a[i]!.stage - a[i - 1]!.stage);
+      return a[i - 1]!.factor + (a[i]!.factor - a[i - 1]!.factor) * k;
+    }
+  }
+  return a[a.length - 1]!.factor;
+}
+
+/** La puissance conseillée pour un niveau (affichée ; arrondie pour se lire facilement). */
+export function advisedPower(stage: number): number {
+  const p = stagePower(stage) * adviceFactor(stage);
+  const step = p < 1000 ? 10 : p < 10000 ? 50 : 500;
+  return Math.max(step, Math.round(p / step) * step);
+}

@@ -6,7 +6,7 @@ import '../sections/aventure.css';
 import { sceneVar } from '../fond-image';
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { stagePower } from '../../../core/data/campaign';
+import { advisedPower } from '../../../core/data/campaign';
 import {
   ARENA_FREE_TICKETS, ARENA_LEAGUES, ARENA_SHOP,
   DUNGEON_ATTEMPTS_PER_DAY, TOWER_STAGE_PER_FLOOR, UNLOCKS, type DungeonKind,
@@ -180,7 +180,7 @@ function Tower() {
           {floor % 10 === 0 && <Cur k="gems" n={100} />}
         </div>
         <div class="av-action">
-          <PowerVs need={stagePower(floor * TOWER_STAGE_PER_FLOOR)} />
+          <PowerVs need={advisedPower(floor * TOWER_STAGE_PER_FLOOR)} />
           <Btn kind="green" wide onClick={() => prepare(towerPlan())}>{t('tower.challenge')}</Btn>
         </div>
       </section>
@@ -355,7 +355,7 @@ function EventMode() {
           </button>
         ) : run ? <EventRunPanel /> : (
           <div class="av-action">
-            <span class="av-power ev-need"><Icon name="power" size={18} /><small>{t('event.level', { n: 1 })}</small><b>{fmt(stagePower(eventStage(ev.difficulty, 1)))}</b></span>
+            <span class="av-power ev-need"><Icon name="power" size={18} /><small>{t('event.level', { n: 1 })}</small><b>{fmt(advisedPower(eventStage(ev.difficulty, 1)))}</b></span>
             <Btn kind="green" wide disabled={left <= 0} onClick={() => prepare(eventPlan())}>{t('event.join')}</Btn>
           </div>
         )}

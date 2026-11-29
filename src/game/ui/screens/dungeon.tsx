@@ -7,7 +7,7 @@ import { sceneVar } from '../fond-image';
 import { DUNGEON_CLAN } from '../../look';
 import { DUNGEON_ATTEMPTS_PER_DAY, DUNGEON_LEVELS, type DungeonKind } from '../../../core/data/modes';
 import { fmt, t } from '../../i18n';
-import { dungeonAttemptsLeft, dungeonPlan, dungeonPower, dungeonRewardPreview, sweepDungeon } from '../../state/actions';
+import { dungeonAdvice, dungeonAttemptsLeft, dungeonPlan, dungeonRewardPreview, sweepDungeon } from '../../state/actions';
 import { teamPower } from '../../state/selectors';
 import { useGame } from '../../state/store';
 import { Art, Btn, Cur, Icon, Page } from '../kit';
@@ -46,7 +46,7 @@ export function DungeonPage({ kind }: { kind: DungeonKind }) {
       <div class="av-ladder">
         {rows.map((level) => {
           const state = level > next ? 'locked' : level === next ? 'next' : level === done ? 'last' : 'old';
-          const need = dungeonPower(level);
+          const need = dungeonAdvice(level);
           return (
             <div class={`av-step ${state}`}>
               <span class="av-step-node">{state === 'locked' ? <Icon name="lock" size={18} /> : level}</span>

@@ -3,7 +3,7 @@
 import { loginCalendar, mailWaiting } from '../../state/actions';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { stagePower } from '../../../core/data/campaign';
+import { advisedPower } from '../../../core/data/campaign';
 import { CAMPAIGN_STAGES, OFFLINE_CAP_HOURS, STAGES_PER_CHAPTER } from '../../../core/data/economy';
 import { campaignElement, chapterOf, isBossStage, stageInChapter } from '../../../core/stages';
 import { ELEMENT_COLOR } from '../../art';
@@ -73,7 +73,7 @@ export function CampaignScreen({ running }: { running: boolean }) {
   const done = s.campaign.cleared >= CAMPAIGN_STAGES;
   const chapter = chapterOf(next);
   const pos = stageInChapter(next);
-  const need = stagePower(next);
+  const need = advisedPower(next);
   const mine = teamPower(s);
   const loot = idlePreview(s);
   const h = Math.floor(loot.hours);
