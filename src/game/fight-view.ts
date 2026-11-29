@@ -439,8 +439,10 @@ export abstract class FightScene extends Phaser.Scene {
     }
     // les barres de vie rattrapent les règles (brûlures, etc.), sauf celles qu'un coup en route va toucher
     for (const [id, v] of this.views) if (now >= (this.hitBy.get(id) ?? 0)) v.hp = v.unit.hp;
-    // l'affichage prend du retard (un coup attend que sa cible revienne à sa place) : les règles l'attendent
-    if ([...this.lanes.values()].some((l) => l.wait.length >= 3)) return;
+    // l'affichage prend du retard (un coup attend la fin du précédent, ou que sa cible revienne à sa place) : les règles
+    // l'attendent tout de suite (29/11, le propriétaire : « les personnages tapent 3 fois d'affilée » quand on les laissait
+    // prendre jusqu'à 3 coups de retard, joués ensuite à la suite)
+    if ([...this.lanes.values()].some((l) => l.wait.length >= 1)) return;
     this.stepAcc = Math.min(this.stepAcc + delta * speed, 1000);
     while (this.stepAcc >= TICK_MS && !this.battle.over) {
       this.stepAcc -= TICK_MS;
