@@ -62,8 +62,9 @@ export function stuckEase(days: number, losses: number): number {
 // Mesure : `npx tsx simulations/puissance-conseillee.ts` (joueurs automatiques, voir docs/simulations.md).
 // Mesures (7 joueurs automatiques sur 200 jours, 13 000 combats de campagne ; part des victoires selon la puissance de
 // la section rapportée à `stagePower`) : niveaux 1-100, on gagne même avec moins de la moitié ; 100-300 : 85 à 98 % de
-// victoires dès 0,8 ; 300-500 : 75 à 85 % vers 0,8-0,9 ; au-delà de 600, environ une victoire sur deux même au-dessus
-// de 1 (ce qui décide alors, c'est la composition et les éléments, plus le nombre) : le conseil reste `stagePower`.
+// victoires dès 0,8 ; 300-500 : 75 à 85 % vers 0,8-0,9 ; au-delà de 600, environ une victoire sur deux à 1 (la
+// composition et les éléments comptent beaucoup) et 3 sur 4 vers 1,2 en fin de campagne (mesure refaite après les coups
+// plus forts : le conseil monte à 1,15-1,2 à partir du niveau 800).
 export const ADVICE_ANCHORS: { stage: number; factor: number }[] = [
   { stage: 1, factor: 0.6 },
   { stage: 60, factor: 0.5 },
@@ -71,7 +72,9 @@ export const ADVICE_ANCHORS: { stage: number; factor: number }[] = [
   { stage: 300, factor: 0.8 },
   { stage: 450, factor: 0.9 },
   { stage: 600, factor: 1 },
-  { stage: 1200, factor: 1 },
+  { stage: 800, factor: 1.15 },
+  { stage: 1000, factor: 1.2 },
+  { stage: 1200, factor: 1.2 },
 ];
 
 export function adviceFactor(stage: number): number {
