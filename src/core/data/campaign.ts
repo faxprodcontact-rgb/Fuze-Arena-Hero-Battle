@@ -1,6 +1,7 @@
 // Puissance demandée pour chaque niveau de campagne.
 // Points d'ancrage réglés le 28/11 sur le VRAI jeu par `npx tsx simulations/calibrer-vrai.ts` (voir docs/simulations.md),
-// recalés le 29/11 avec la liste de vœux et l'aide discrète en cas de blocage (passe 5 de 6 : fin vers le jour 167),
+// recalés le 29/11 avec la liste de vœux, l'aide discrète en cas de blocage et les coups plus forts (HP_SCALE) : passe 4
+// de 6, fin de la campagne vers le jour 171, plus long mur 3 jours,
 // entre deux points la puissance monte de façon régulière (interpolation logarithmique).
 
 export interface Anchor {
@@ -11,16 +12,16 @@ export interface Anchor {
 export const CAMPAIGN_ANCHORS: Anchor[] = [
   { stage: 1, power: 30 },
   { stage: 15, power: 600 },
-  { stage: 150, power: 6137 },
-  { stage: 260, power: 12802 },
-  { stage: 380, power: 21441 },
-  { stage: 500, power: 32496 },
-  { stage: 680, power: 51410 },
-  { stage: 860, power: 90960 },
-  { stage: 980, power: 125419 },
-  { stage: 1070, power: 182751 },
-  { stage: 1140, power: 194498 },
-  { stage: 1200, power: 265013 },
+  { stage: 150, power: 6102 },
+  { stage: 260, power: 11887 },
+  { stage: 380, power: 21318 },
+  { stage: 500, power: 30845 },
+  { stage: 680, power: 52576 },
+  { stage: 860, power: 79155 },
+  { stage: 980, power: 120520 },
+  { stage: 1070, power: 161696 },
+  { stage: 1140, power: 206516 },
+  { stage: 1200, power: 237040 },
 ];
 
 export function curveFromAnchors(anchors: readonly Anchor[]): (stage: number) => number {
