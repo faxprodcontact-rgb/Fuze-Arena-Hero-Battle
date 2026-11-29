@@ -1,6 +1,6 @@
 // Toutes les actions du joueur. C'est LA porte d'entrée : à l'étape serveur, ces fonctions
 // enverront la demande au serveur (qui utilisera les mêmes règles de src/core) au lieu de calculer ici.
-import { LEADER_SLOT, type BattleInput, type Slot, type UnitInit } from '../../core/battle/types';
+import { HP_SCALE, LEADER_SLOT, type BattleInput, type Slot, type UnitInit } from '../../core/battle/types';
 import { heroToUnit } from '../../core/battle/units';
 import { advisedPower, stagePower, stuckEase } from '../../core/data/campaign';
 import { incomePerHour, REWARDS, STAGE_REWARD_HOURS, STAGES_PER_CHAPTER } from '../../core/data/economy';
@@ -803,7 +803,9 @@ export function guildBossBattle(): BattleRequest {
     kind: 'guildBoss' as const,
     title: guildBossId(),
     heroes: teamUnits(s),
-    waves: bossWave(s, guildBossId(), 40, 11),
+    // (29/11) la vie de tous est réduite au combat (HP_SCALE) : contre ce boss, une course aux dégâts, son attaque l'est
+    // aussi, pour que les héros tiennent aussi longtemps qu'avant (sinon chacun lui faisait 3 à 5 fois moins de dégâts)
+    waves: bossWave(s, guildBossId(), 40, 11).map((w) => w.map((u) => ({ ...u, atk: Math.round(u.atk * HP_SCALE) }))),
     seed: seedFor(s),
     damageMode: true,
   }));
