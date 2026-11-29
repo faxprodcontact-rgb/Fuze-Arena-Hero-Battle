@@ -2,7 +2,12 @@
 
 À lire en premier dans une nouvelle conversation (avec `CLAUDE.md`). Détail de chaque version : `docs/journal.md`.
 
-## Version en ligne : v0.79.0
+## Version en ligne : v0.80.0
+
+- **v0.80.0** (29/11) : liste de vœux (portail normal), aide discrète en cas de blocage (jamais affichée), combats à la
+  vitesse d'avant mais coups plus forts (vie ×0,62) et déplacements cohérents, campagne recalée (fin vers le jour 171),
+  puissance conseillée mesurée. Détail : `docs/journal.md`, ligne v0.80.0.
+- Contrôle complet (v0.79.1) : `simulations/joueur-fou.ts` (+ test) ; outil `simulations/puissance-conseillee.ts`.
 
 - **v0.79.0** (29/11, travail de nuit demandé par le propriétaire) : combats bien plus courts (tous les coups en même
   temps, combats longs montrés plus vite, même difficulté) et tutoriel refait (bulle + main à chaque étape, tout le reste

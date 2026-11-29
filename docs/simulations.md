@@ -14,7 +14,11 @@ Relancer : `npm run simuler` (environ 5 minutes). Recalculer la difficulté de l
   mesurée par `npx tsx simulations/puissance-conseillee.ts` (part des victoires selon la puissance de la section, par
   tranche de niveaux). Avant : jusqu'au niveau 400 on gagnait 85 à 100 % des combats avec 80 % de la puissance affichée
   (et même avec moins de la moitié jusqu'au niveau 100) ; à partir de 600, une victoire sur deux même au-dessus.
-- **Chance** : fin de la campagne des joueurs gratuits (mêmes réglages, graines 1, 2, 3) aux jours 83, jamais en 200 jours
+- **v0.80.0 (liste de vœux, aide discrète en cas de blocage, coups plus forts, campagne recalée)** : fin de la campagne
+  des joueurs gratuits (graines 1 à 5) aux jours 105, 171, 184, 106, 179 (médiane 171 ≈ 5,7 mois) ; payeur (graine 2) :
+  jour 102. Points d'ancrage : passe 4 de `calibrer-vrai.ts` (841 / 860 au jour 60, 954 / 980 au jour 90, 1 094 / 1 070
+  au jour 120, plus long mur 3 jours).
+- Avant (v0.79) — **Chance** : fin de la campagne des joueurs gratuits (mêmes réglages, graines 1, 2, 3) aux jours 83, jamais en 200 jours
   (bloqué au niveau 1 196), 139 ; payeur : 133. L'écart vient des tirages (quels Légendaires, combien de copies du même).
 
 ## Grand réglage du 28/11/2026 (sur le VRAI jeu)
