@@ -73,6 +73,13 @@ const settings = () => getState().settings;
 
 function context(): AudioContext | null {
   if (ctx) return ctx;
+  // iPhone en mode silencieux (30/11, le propriétaire : « je n'entends plus les bruitages, que les musiques ») : Safari
+  // coupe le son de Web Audio (les bruitages) mais laisse jouer les <audio> (la musique). En séance « lecture », les deux
+  // jouent pareil, comme la musique (Safari 17 et plus, application comprise ; sans effet ailleurs).
+  const session = (navigator as { audioSession?: { type: string } }).audioSession;
+  if (session) {
+    try { session.type = 'playback'; } catch { /* ancien Safari : rien */ }
+  }
   const AC = (globalThis as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext
     ?? (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return null;
