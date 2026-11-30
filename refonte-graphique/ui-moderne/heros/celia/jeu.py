@@ -39,3 +39,6 @@ JEU['vue'] = (-22, -96, 297, 236)
 
 # l'éclat de la spéciale (28/11) : des effets agrandis touchaient le bord de la vue (bords_combat) : vue plus large
 JEU['speciale']['eclat'] = dict(marge=70)
+
+# 30/11 : repos et attaque à 12 images/s, une nouvelle image touchait le bas de la vue (bords_combat)
+JEU['vue'] = (-22, -96, 297, 260)

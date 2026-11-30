@@ -17,3 +17,6 @@ JEU = {
 }
 # la vue élargie (27/11) : des images touchaient son bord et étaient coupées net (bords_combat)
 JEU['vue'] = (-56, -88, 380, 230)
+
+# 30/11 : repos et attaque à 12 images/s, une nouvelle image touchait le bord gauche (bords_combat)
+JEU['vue'] = (-80, -88, 404, 230)

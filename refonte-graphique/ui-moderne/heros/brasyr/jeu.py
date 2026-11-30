@@ -25,3 +25,6 @@ JEU = {
     'speciale': dict(genre='rayon', rayon=(A.SP_EMERGE, A.SP_STOP[1] + 40), coup=A.SP_HIT, cible=A.FOE,
                      bouche=GUEULE, coupe=165, charge=A.SP_GATHER, fps=5),   # fps 5 : budget mémoire
 }
+
+# 30/11 : repos et attaque à 12 images/s, une nouvelle image de l'effet sur la cible touchait le bord droit (bords_combat)
+JEU['vue'] = (-50, -52, 320, 178)
