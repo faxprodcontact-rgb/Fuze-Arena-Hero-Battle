@@ -64,7 +64,7 @@ Ils s'utilisent sur demande : quand une tâche s'y prête, le proposer en une li
      envoyer les nouveaux (`files` : `"assets/x.js": "dist/assets/x.js"`), retirer les anciens (`null`), plus
      `version.json` et les images ou sons modifiés ;
    - **511 fichiers au plus** : n'y sont pas `art/vecto/repos/` (le jeu montre alors l'image fixe), les pages légales
-     `*.html`, `icone-512/1024.png`, les musiques « menus » et « evenement » ;
+     `*.html`, `icone-512/1024.png` ; depuis la v0.85.1 les 4 musiques y sont (511 fichiers, la limite : un fichier de plus demande d’en retirer un) ;
    - noter le numéro de version de la copie dans `docs/reprise.md`, enregistrer, envoyer.
 
 ## Leçons Phaser (moteur de combat unique, 29/11)
