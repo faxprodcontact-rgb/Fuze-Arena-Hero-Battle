@@ -103,6 +103,8 @@
 
 - 29/11/2026 18 h : relancer la validation du branding Google (`trig_013g3HrEoXPyA9PpyB1ftqoH`).
 - 13/05/2027 9 h : refaire la clé secrète Apple (`trig_01HdLFKh4cjd2YwgRyq8FEce`).
+- Avril 2027 : Apple exigera le SDK iOS 27 (Xcode 27) pour tout envoi ; le workflow TestFlight prend « le Xcode le plus
+  récent » de GitHub : vérifier qu'il est bien en Xcode 27 avant le premier envoi d'avril (avertissement vu à l'envoi n°6).
 
 ## Décisions du propriétaire (29/11, après la revue des 4 outils)
 
