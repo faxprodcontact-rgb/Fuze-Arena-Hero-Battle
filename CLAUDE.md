@@ -28,7 +28,7 @@ sort se joue alors avec les images de l'attaque ; ni les pages légales `*.html`
 - Publier : changer `src/game/version.ts`, `npx tsc --noEmit`, `npm test`, `npm run build`, une note courte dans
   `docs/journal.md`, commit, envoi, copie claude.ai.
 - **Première version acceptée par Apple le 30/11.** Les envois TestFlight se font **seulement sur demande du propriétaire**
-  (envoi n°6 = v0.84.0 sous 0.84.0 ; n°7 = v0.84.0 sous 0.78.0, accepté par Apple, le 30/11) ; sinon les modifications vont seulement sur le site de test (envoi sur la branche).
+  (envoi n°6 = v0.84.0 sous 0.84.0 ; n°7 = v0.84.0 sous 0.78.0, accepté par Apple ; n°8 = v0.86.2 sous 0.78.0, le 30/11) ; sinon les modifications vont seulement sur le site de test (envoi sur la branche).
   **Numéro montré à Apple fixe** : `STORE_VERSION` de `src/game/version.ts` (0.78.0, le groupe accepté), pour que chaque envoi
   passe vite (comme AVA) ; la copie de `testflight.yml` qui le lit est sur la branche de travail : lancer avec « Use workflow
   from » = `claude/nifty-cori-j7efrw` (celle de `main` prend encore `APP_VERSION`).
