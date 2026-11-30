@@ -1633,3 +1633,23 @@ button.setting-row:active { filter: brightness(0.95); }
   background: radial-gradient(circle at 50% 40%, #ffb15c33, #ff4d5e22 70%); box-shadow: 0 0 0 2px #ffb15c88, 0 0 18px #ff8a3c55; }
 .defeat-sign::after { content: ''; position: absolute; right: -2px; top: -2px; width: 18px; height: 18px; border-radius: 50%;
   background: #ff4d5e; box-shadow: 0 0 0 2px #2a2433; }
+
+/* LA PRÉPARATION REFAITE (30/11, le propriétaire : « l'écart est beaucoup trop petit, on ne voit pas les héros en entier ») :
+   le plateau prenait près de la moitié de l'écran (44 % de la hauteur) et la liste des héros n'avait plus qu'une rangée,
+   à demi effacée par les fondus (sur un petit iPhone, plus rien). Maintenant la liste garde toujours deux rangées
+   entières de cartes (une au moins sur un très petit écran), en 5 colonnes, sans fondu sur les cartes, et le plateau
+   prend la place qui reste (il rétrécit sans se couper : la scène garde ses proportions, centrée). */
+.prep > .board-wrap { flex: 0 1 auto; min-height: 168px; display: flex; flex-direction: column; margin-bottom: 0; }
+/* le plateau garde toute la largeur : quand il manque de hauteur, on coupe d'abord le ciel (la scène est posée en bas),
+   au plus un sixième de sa hauteur ; au-delà, elle rétrécit (unités cqw / cqh : la taille du plateau) */
+.prep .field, .prep-plan .field { flex: 0 1 calc(min(100vw, 480px) * 360 / 420 - 24px); min-height: 0; height: auto; aspect-ratio: auto; container-type: size; }
+.prep .field-art { position: absolute; left: 50%; bottom: 0; translate: -50% 0; height: auto; width: min(100cqw, 140cqh); margin: 0; }
+/* des rangées entières seulement : deux, ou une sur un petit téléphone (jamais une rangée coupée à moitié) */
+.prep > .roster.fuse-roster { flex: 1 0 228px; min-height: 0; margin-top: 0; padding: 10px 2px 12px; gap: 8px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  -webkit-mask-image: linear-gradient(180deg, #0000 0, #000 8px, #000 calc(100% - 8px), #0000);
+  mask-image: linear-gradient(180deg, #0000 0, #000 8px, #000 calc(100% - 8px), #0000); }
+.prep > .roster .hcard-small { height: 98px; }
+@media (max-height: 760px) { .prep > .roster.fuse-roster { flex: 0 0 122px; } }
+.prep > .prep-bar { flex: none; }
+.prep > .prep-go { flex: none; padding-top: 2px; }
