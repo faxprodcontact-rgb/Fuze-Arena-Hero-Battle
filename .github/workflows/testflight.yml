@@ -1,0 +1,195 @@
+# Envoie Fuze Arena – Hero Battle sur TestFlight (Apple). Même méthode que pour AVA.
+# Se lance à la main : GitHub → Actions → « TestFlight » → Run workflow.
+#
+# Ce fichier vit sur la branche « main » (GitHub ne propose le bouton « Run workflow » que pour les fichiers de la
+# branche principale) ; le jeu, lui, est pris sur la branche choisie au lancement (par défaut celle du site de test).
+#
+# Le jeu est un site web (Vite) : il est construit, puis emballé dans une application iPhone par Capacitor
+# (le projet Xcode est fabriqué ici à chaque fois, rien n'est ajouté au code du jeu).
+#
+# Il faut, une fois, ces secrets dans GitHub (Settings → Secrets and variables → Actions) :
+#   APPLE_TEAM_ID       l'identifiant d'équipe Apple (10 caractères, developer.apple.com → Membership)
+#   APPSTORE_KEY_ID     l'identifiant de la clé App Store Connect (Users and Access → Integrations)
+#   APPSTORE_ISSUER_ID  l'« Issuer ID » affiché au-dessus des clés
+#   APPSTORE_KEY_P8     le contenu du fichier AuthKey_XXXX.p8 téléchargé (tout le texte, lignes BEGIN/END comprises)
+# Xcode crée lui-même le certificat et le profil (signature automatique avec la clé). Le numéro de chaque envoi est
+# le numéro de la fabrication (github.run_number), toujours plus grand ; la version montrée à Apple est STORE_VERSION de
+# src/game/version.ts (fixe : tous les envois dans le même groupe TestFlight, validés vite), sinon APP_VERSION.
+# Copie de main sur la branche de travail (30/11) : lancée avec « Use workflow from » = la branche de travail.
+#
+# Connexion Google / Apple (allumée depuis la v0.78.0) : la page de Google / Apple s'ouvre dans le navigateur du
+# téléphone et revient dans l'application par l'adresse « com.fuzearena.herobattle://login-callback » (déclarée plus bas,
+# et autorisée dans Supabase → Authentication → URL Configuration → Redirect URLs). Code : src/game/auth-supabase.ts.
+name: TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      branche:
+        description: Branche du jeu à envoyer
+        default: claude/nifty-cori-j7efrw
+      essai:
+        description: Essai seulement (simulateur + captures d'écran, rien n'est envoyé à Apple)
+        type: boolean
+        default: false
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+      ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+      BUNDLE: com.fuzearena.herobattle
+      NOM: Fuze Arena
+      CAPACITOR: 8.6.3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branche }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Le Xcode le plus récent
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: La clé App Store Connect
+        if: ${{ !inputs.essai }}
+        run: |
+          test -n "$TEAM" && test -n "$KEY_ID" && test -n "$ISSUER"
+          mkdir -p "$HOME/private_keys"
+          printf '%s\n' "${{ secrets.APPSTORE_KEY_P8 }}" > "$HOME/private_keys/AuthKey_${KEY_ID}.p8"
+
+      - name: Construction du jeu
+        env:
+          # valeurs PUBLIQUES du projet Supabase du jeu (les mêmes que site-test.yml) : elles allument la connexion
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://fervxczzgbbyawaqzrxj.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'sb_publishable_Tw5VsJpYBNSALG0MRCnAjQ_f3Rdc3RY' }}
+        run: |
+          npm ci
+          npm run build
+          test -f dist/index.html
+
+      - name: Projet Xcode (Capacitor)
+        run: |
+          npm install --no-save "@capacitor/core@$CAPACITOR" "@capacitor/cli@$CAPACITOR" "@capacitor/ios@$CAPACITOR"
+          cat > capacitor.config.json <<JSON
+          {
+            "appId": "$BUNDLE",
+            "appName": "$NOM",
+            "webDir": "dist",
+            "backgroundColor": "#150f36",
+            "ios": { "contentInset": "never", "backgroundColor": "#150f36" }
+          }
+          JSON
+          npx cap add ios --packagemanager SPM
+          npx cap sync ios
+          test -d ios/App/App.xcodeproj
+
+      - name: Icône, écran de lancement, réglages de l'application
+        run: |
+          set -e
+          APP=ios/App/App
+          # l'icône du jeu (1024 px, sans transparence)
+          for f in "$APP"/Assets.xcassets/AppIcon.appiconset/*.png; do cp public/art/ui-px/icone-1024.png "$f"; done
+          # l'écran de lancement : un fond uni de la couleur de l'écran de chargement du jeu (qui prend le relais)
+          python3 - "$APP"/Assets.xcassets/Splash.imageset/*.png <<'PY'
+          import struct, sys, zlib
+          W = H = 2732
+          raw = (b'\x00' + bytes((0x15, 0x0f, 0x36)) * W) * H
+          def bloc(t, d): return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+          png = b'\x89PNG\r\n\x1a\n' + bloc(b'IHDR', struct.pack('>IIBBBBB', W, H, 8, 2, 0, 0, 0)) + bloc(b'IDAT', zlib.compress(raw, 9)) + bloc(b'IEND', b'')
+          for f in sys.argv[1:]: open(f, 'wb').write(png)
+          PY
+          PLIST="$APP/Info.plist"
+          pb() { /usr/libexec/PlistBuddy -c "$1" "$PLIST"; }
+          # toujours debout (portrait), iPhone seulement
+          pb "Delete :UISupportedInterfaceOrientations" || true
+          pb "Delete :UISupportedInterfaceOrientations~ipad" || true
+          pb "Add :UISupportedInterfaceOrientations array"
+          pb "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait"
+          # l'heure et la batterie en clair sur le fond sombre du jeu
+          pb "Delete :UIViewControllerBasedStatusBarAppearance" || true
+          pb "Add :UIViewControllerBasedStatusBarAppearance bool false"
+          pb "Delete :UIStatusBarStyle" || true
+          pb "Add :UIStatusBarStyle string UIStatusBarStyleLightContent"
+          # l'adresse de retour de la connexion Google / Apple (voir en haut)
+          pb "Delete :CFBundleURLTypes" || true
+          pb "Add :CFBundleURLTypes array"
+          pb "Add :CFBundleURLTypes:0 dict"
+          pb "Add :CFBundleURLTypes:0:CFBundleURLName string $BUNDLE"
+          pb "Add :CFBundleURLTypes:0:CFBundleURLSchemes array"
+          pb "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string $BUNDLE"
+          # pas de chiffrement particulier (évite la question d'Apple à chaque envoi)
+          pb "Delete :ITSAppUsesNonExemptEncryption" || true
+          pb "Add :ITSAppUsesNonExemptEncryption bool false"
+          # version (src/game/version.ts) et numéro d'envoi
+          # numéro de version montré à Apple : STORE_VERSION s'il existe (toujours le même, pour que chaque envoi aille dans le
+          # même groupe TestFlight et passe vite), sinon APP_VERSION
+          VERSION=$(sed -n "s/.*STORE_VERSION = '\([0-9.]*\)'.*/\1/p" src/game/version.ts)
+          [ -n "$VERSION" ] || VERSION=$(sed -n "s/.*APP_VERSION = '\([0-9.]*\)'.*/\1/p" src/game/version.ts)
+          test -n "$VERSION"
+          PBX=ios/App/App.xcodeproj/project.pbxproj
+          sed -i '' -E "s/MARKETING_VERSION = [^;]*;/MARKETING_VERSION = $VERSION;/; s/CURRENT_PROJECT_VERSION = [^;]*;/CURRENT_PROJECT_VERSION = ${{ github.run_number }};/; s/TARGETED_DEVICE_FAMILY = [^;]*;/TARGETED_DEVICE_FAMILY = 1;/" "$PBX"
+          grep -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION|TARGETED_DEVICE_FAMILY|PRODUCT_BUNDLE_IDENTIFIER" "$PBX" | sort -u
+          echo "Version $VERSION, envoi ${{ github.run_number }}"
+
+      - name: Essai dans le simulateur (captures d'écran)
+        if: ${{ inputs.essai }}
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$UDID"
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination "id=$UDID" -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -30
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/sim/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$UDID" "$BUNDLE"
+          mkdir -p captures
+          for i in 1 2 3; do sleep 15; xcrun simctl io "$UDID" screenshot "captures/ecran-$i.png"; done
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.essai }}
+        with:
+          name: captures
+          path: captures
+
+      - name: Archive signée
+        if: ${{ !inputs.essai }}
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath build/App.xcarchive -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/private_keys/AuthKey_${KEY_ID}.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" \
+            CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_IDENTITY="Apple Development" archive 2>&1 | tail -40
+
+      - name: Envoi sur TestFlight
+        if: ${{ !inputs.essai }}
+        run: |
+          set -o pipefail
+          cd build
+          cat > options.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath App.xcarchive -exportPath export -exportOptionsPlist options.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/private_keys/AuthKey_${KEY_ID}.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" \
+            2>&1 | tail -40
