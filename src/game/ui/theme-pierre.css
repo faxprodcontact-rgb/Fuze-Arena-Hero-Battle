@@ -1,5 +1,5 @@
 /* FABRIQUÉ par refonte-graphique/ui-moderne/theme/pierre.ts — ne pas modifier à la main (relancer le script).
-   Essai d'habillage « pierre » (26/11) : allumé par ?theme=pierre (src/game/ui/theme.ts). 342 règles, 448 couleurs. */
+   Essai d'habillage « pierre » (26/11) : allumé par ?theme=pierre (src/game/ui/theme.ts). 343 règles, 449 couleurs. */
 /*  style.css  */
 :root:where([data-theme="pierre"]) {
     --c-bg-0: #131218;
@@ -645,6 +645,9 @@
 :where(:root[data-theme="pierre"]) .av-seg button {
     color: #cccbd6
 }
+:where(:root[data-theme="pierre"]) .ev-ends {
+    color: #f2ede3
+}
 :where(:root[data-theme="pierre"]) .ev-map::after {
     background: linear-gradient(180deg, #0e0e1166, #0e0e1133 40%, #0e0e1199)
 }
@@ -704,9 +707,6 @@
 }
 :where(:root[data-theme="pierre"]) .backdrop-summon.bk {
     background: #18181e
-}
-:where(:root[data-theme="pierre"]) .field-fresh {
-    background: #8986a0
 }
 /*  sections/boutique.css  */
 :where(:root[data-theme="pierre"]) .bq, :where(:root[data-theme="pierre"]) .lg {
@@ -970,6 +970,10 @@
 /*  sections/compte.css  */
 :where(:root[data-theme="pierre"]) .auth-guest {
     color: #f2eee6
+}
+/*  sections/fusion-anim.css  */
+:where(:root[data-theme="pierre"]) .fz-overlay {
+    background: #0e0d11e6
 }
 /*  sections/guilde.css  */
 :where(:root[data-theme="pierre"]) .screen.guild {

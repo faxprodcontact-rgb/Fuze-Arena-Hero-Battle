@@ -1653,3 +1653,10 @@ button.setting-row:active { filter: brightness(0.95); }
 @media (max-height: 760px) { .prep > .roster.fuse-roster { flex: 0 0 122px; } }
 .prep > .prep-bar { flex: none; }
 .prep > .prep-go { flex: none; padding-top: 2px; }
+
+/* SOUS UNE PAGE, LE CONTENU DORT (30/11, le propriétaire : « dans Héros, Fusion, Formation ça freeze ») : une page
+   (Formation, Fusion, fiche…) couvre le contenu de l'onglet, qui restait affiché dessous avec toutes ses cartes et les
+   animations de son fond. On le cache (visibility, pas display : les dégradés partagés restent) et on met ses
+   animations en pause : rien n'est plus dessiné ni animé sous la page. */
+.app:has(> .page, > .prep) > .content { visibility: hidden; }
+.app:has(> .page, > .prep) > .content * { animation-play-state: paused !important; }

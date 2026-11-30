@@ -120,3 +120,14 @@
 @media (prefers-reduced-motion: reduce) {
   .hcard-aura::before, .hcard-aura::after, .hcard > .hcard-frame::before { animation: none !important; }
 }
+
+/* LES LISTES DE HÉROS SONT IMMOBILES (30/11, le propriétaire : « quand on voit beaucoup de héros sur la même page, ça
+   freeze », onglet Héros, Fusion, Formation). Chaque carte Épique ou Légendaire faisait tourner 3 à 4 animations sans fin
+   (aura, reflet, étincelles, éclat du cadre), chacune sur son propre calque de la carte graphique : avec 50 héros, des
+   centaines de calques animés, même pour les cartes cachées plus bas. Dans une liste (`.grid`, `.roster`), la carte
+   garde son aura, ses étincelles et son cadre, immobiles ; elle ne bouge qu'en grand (fiche, tirage, fusion). (Pas de
+   `content-visibility` : il couperait les pastilles et les coches qui débordent des cartes.) */
+:is(.grid, .roster) .hcard-aura::before, :is(.grid, .roster) .hcard-aura::after,
+:is(.grid, .roster) .hcard > .hcard-frame::before { animation: none !important; will-change: auto; }
+:is(.grid, .roster) .hcard-aura::before { transform: none; opacity: 0.6; }
+:is(.grid, .roster) .hcard-epic .hcard-aura::after, :is(.grid, .roster) .hcard > .hcard-frame::before { display: none; }
