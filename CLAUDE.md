@@ -29,6 +29,9 @@ sort se joue alors avec les images de l'attaque ; ni les pages légales `*.html`
   `docs/journal.md`, commit, envoi, copie claude.ai.
 - **Première version acceptée par Apple le 30/11.** Les envois TestFlight se font **seulement sur demande du propriétaire**
   (envoi n°6 = v0.84.0 le 30/11) ; sinon les modifications vont seulement sur le site de test (envoi sur la branche).
+  **Numéro montré à Apple fixe** : `STORE_VERSION` de `src/game/version.ts` (0.78.0, le groupe accepté), pour que chaque envoi
+  passe vite (comme AVA) ; la copie de `testflight.yml` qui le lit est sur la branche de travail : lancer avec « Use workflow
+  from » = `claude/nifty-cori-j7efrw` (celle de `main` prend encore `APP_VERSION`).
 - **TestFlight** (28/11, même méthode qu'AVA) : GitHub → Actions → « TestFlight » → Run workflow. Le fichier
   `.github/workflows/testflight.yml` vit sur la branche **`main`** (seul endroit où GitHub propose le bouton) et prend le
   jeu sur la branche choisie (par défaut celle du site de test). Le jeu construit (`dist/`) est emballé en application
