@@ -162,7 +162,7 @@ sort se joue alors avec les images de l'attaque ; ni les pages légales `*.html`
 - **iPhone (Safari) plante par manque de mémoire graphique** (26/11) : jamais de flou SVG (`feGaussianBlur`) sur une grande
   forme, jamais un morceau de grande planche affiché en l'agrandissant (une image par picto : `art/icons/<nom>.webp`),
   jamais de bande d'images animée par carte, **un seul `Phaser.Game` pour toute l'appli** (`src/game/stage.ts`, `show` ;
-  jamais de `new Phaser.Game` ailleurs ; dessins d'un combat chargés par `needImage` et gardés sous un plafond de 64 Mo,
+  jamais de `new Phaser.Game` ailleurs ; dessins d’un combat chargés par `needImage` et gardés sous un plafond de 48 Mo (24 Mo quand le jeu dort, dans les menus : v0.85.2),
   `texture-budget.ts`). Outils utilisés pour le
   trouver (boîte noire `?diag=1`, `?leger=1`, test automatique `?bisect=1`) : retirés en v0.63.2, à retrouver dans
   l'historique git (`src/game/diag.ts`) si un plantage revient.

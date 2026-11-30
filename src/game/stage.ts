@@ -12,7 +12,7 @@
 import Phaser from 'phaser';
 import { W } from './fight-view';
 import { StageCore, type GameLike } from './stage-core';
-import { noteTextures } from './texture-budget';
+import { noteTextures, restTextures } from './texture-budget';
 
 export type SceneKey = 'idle' | 'battle' | 'skill';
 
@@ -57,7 +57,12 @@ function place(g: Phaser.Game, f: Frame): void {
   else s.refresh();
 }
 
-const core = new StageCore((sc) => noteTextures(sc as unknown as Phaser.Scene));
+const core = new StageCore(
+  (sc) => noteTextures(sc as unknown as Phaser.Scene),
+  undefined,
+  // le jeu dort (menus) : il ne garde qu'une petite part des dessins (texture-budget.ts, REST_BUDGET)
+  () => { if (game) restTextures(game.textures); },
+);
 
 /** Affiche une scène dans le cadre. Renvoie la fonction qui l'arrête (sans effet si un autre écran a pris la main). */
 export function show(frame: Frame, key: SceneKey, scene: new (...args: never[]) => Phaser.Scene, data: object): () => void {

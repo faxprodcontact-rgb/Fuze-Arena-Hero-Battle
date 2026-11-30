@@ -15,7 +15,7 @@ import { Art, HeroCard, Icon, Modal, RedDot, Sign } from '../kit';
 import { ELEMENT_TONE, btClass } from '../buttons';
 import { HeroFigure } from '../hero-figure';
 import { vectoFig } from '../../vecto';
-import { open, prepare, swap } from '../nav';
+import { open, prepare, swap, useNav } from '../nav';
 import { BagView } from './bag';
 import { Tabs } from '../kit';
 import '../sections/heros.css';
@@ -60,6 +60,9 @@ function Hall() {
   const placed = [lead, ...rest].filter((x): x is NonNullable<typeof x> => !!x);
   // on dessine d'abord ceux du fond, pour que ceux de devant passent par-dessus
   const order = placed.map((x, i) => ({ ...x, spot: SPOTS[i]! })).reverse();
+  // sous une fenêtre (Formation, fiche d'un héros…), l'estrade est cachée : ses héros ne bougent plus (30/11 : leurs
+  // bandes d'images restaient en mémoire sous la Formation et l'iPhone en a manqué)
+  const live = useNav().modals.length === 0;
   return (
     <div class="hall">
       <div class="hall-cta">
@@ -70,7 +73,7 @@ function Hall() {
       <button class="hall-team" aria-label={t('heroes.team')} onClick={() => prepare(null, 'main')}>
         {order.map(({ hero, spot }, i) => (
           <span class={`hall-hero${spot.back ? ' hall-back' : ''}`} style={{ left: `${spot.x}%`, top: `${spot.y}%`, width: `${spot.w}%`, animationDelay: `${-i * 0.7}s` }}>
-            <HeroFigure defId={hero.defId} live />
+            <HeroFigure defId={hero.defId} live={live} />
           </span>
         ))}
         <span class="hall-power"><Icon name="power" size={17} />{fmt(teamPower(s))}</span>

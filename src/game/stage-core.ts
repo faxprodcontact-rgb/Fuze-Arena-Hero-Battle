@@ -43,10 +43,12 @@ export class StageCore {
   /**
    * @param onCreate appelé quand une scène affichée est prête (noter ses dessins)
    * @param later remet une action à plus tard, hors de l'image ou du toucher en cours (setTimeout 0 ; manuel en test)
+   * @param onRest appelé quand le jeu s'endort, plus aucune scène affichée (alléger les dessins gardés, 30/11)
    */
   constructor(
     private readonly onCreate: (scene: SceneLike) => void,
     private readonly later: (fn: () => void) => void = (fn) => void setTimeout(fn, 0),
+    private readonly onRest: (g: GameLike) => void = () => {},
   ) {}
 
   /** Affiche une scène neuve ; renvoie la fonction qui l'arrête (sans effet si un autre écran a pris la main depuis). */
@@ -72,6 +74,7 @@ export class StageCore {
         this.revive(g);
         this.clear(g);
         g.loop.sleep();
+        this.onRest(g);
       }));
     };
   }

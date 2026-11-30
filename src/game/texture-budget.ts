@@ -7,8 +7,14 @@
 // quand la scène a fini de se préparer.
 import type Phaser from 'phaser';
 
-/** 64 Mo de dessins retirables au plus (une planche de personnage pèse au plus 2048 × 512 × 4 = 4,2 Mo). */
-export const TEXTURE_BUDGET = 64 * 1024 * 1024;
+/** 48 Mo de dessins retirables au plus quand un écran du jeu s'affiche (une planche de personnage pèse au plus
+ * 2048 × 512 × 4 = 4,2 Mo) ; 64 Mo jusqu'au 30/11 : un iPhone a manqué de mémoire dans les menus (TestFlight). */
+export const TEXTURE_BUDGET = 48 * 1024 * 1024;
+
+/** Quand le jeu dort (menus, préparation, héros…), on n'en garde que ça : ceux du dernier écran d'abord, jamais les
+ * planches des spéciales (30/11 : dans les menus, l'iPhone gardait les dessins de plusieurs combats et manquait de
+ * mémoire : personnages qui disparaissent, écran figé, jeu relancé, pastilles rouges dessinées en noir). */
+export const REST_BUDGET = 24 * 1024 * 1024;
 
 export interface TexInfo {
   key: string;
@@ -40,6 +46,14 @@ export function toEvict(textures: TexInfo[], keep: ReadonlySet<string>, budget =
   return out;
 }
 
+/** Les dessins à retirer quand le jeu s'endort : toutes les planches des spéciales, puis les plus anciens au-delà de
+ * REST_BUDGET (ceux du dernier écran restent les derniers retirés). */
+export function toRest(textures: TexInfo[], budget = REST_BUDGET): string[] {
+  const special = textures.filter((t) => t.key.startsWith('hds-')).map((t) => t.key);
+  const rest = textures.filter((t) => !t.key.startsWith('hds-'));
+  return [...special, ...toEvict(rest, new Set(), budget)];
+}
+
 /** Ce dont needImage / noteTextures se servent dans une scène (un objet simple suffit pour les tests). */
 type SceneLike = Pick<Phaser.Scene, 'textures' | 'load'>;
 
@@ -64,6 +78,19 @@ export function forgetImage(scene: SceneLike, key: string): void {
 
 function bytesOf(scene: SceneLike, key: string): number {
   return scene.textures.get(key).source.reduce((sum, s) => sum + s.width * s.height * 4, 0);
+}
+
+/** Le jeu s'endort (plus aucune scène affichée) : on allège les dessins gardés (toRest). Renvoie les dessins retirés. */
+export function restTextures(textures: Pick<Phaser.Textures.TextureManager, 'getTextureKeys' | 'get' | 'remove'>, budget = REST_BUDGET): string[] {
+  const list = textures.getTextureKeys().map((key) => ({
+    key, bytes: textures.get(key).source.reduce((sum, s) => sum + s.width * s.height * 4, 0), lastUsed: lastUsed.get(key) ?? 0,
+  }));
+  const out = toRest(list, budget);
+  for (const k of out) {
+    textures.remove(k);
+    lastUsed.delete(k);
+  }
+  return out;
 }
 
 /** La scène est prête : ses dessins deviennent les plus récents, puis on retire les plus anciens au-delà du plafond.

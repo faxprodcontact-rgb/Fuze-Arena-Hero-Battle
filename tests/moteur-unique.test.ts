@@ -1,7 +1,7 @@
 // Moteur de combat unique (29/11/2026) : un seul jeu Phaser pour toute l'appli. Les dessins restent en mémoire d'un
 // combat à l'autre, sous un plafond : au-delà, les moins récemment vus sont retirés (texture-budget.ts).
 import { describe, expect, it } from 'vitest';
-import { TEXTURE_BUDGET, isEvictable, needImage, noteTextures, toEvict, type TexInfo } from '../src/game/texture-budget';
+import { REST_BUDGET, TEXTURE_BUDGET, isEvictable, needImage, noteTextures, toEvict, toRest, type TexInfo } from '../src/game/texture-budget';
 import { Turns } from '../src/game/turns';
 import { StageCore, type GameLike, type SceneLike } from '../src/game/stage-core';
 
@@ -17,13 +17,27 @@ describe('plafond des dessins', () => {
     }
   });
 
+  it('le jeu endormi (menus) ne garde qu’une petite part : jamais les spéciales, le dernier écran en dernier', () => {
+    const t: TexInfo[] = [
+      { key: 'icons', bytes: 18 * MB, lastUsed: 0 },
+      { key: 'hd-vieux', bytes: 10 * MB, lastUsed: 1 },
+      { key: 'hds-x', bytes: 4 * MB, lastUsed: 3 },
+      { key: 'vxf-decor', bytes: 12 * MB, lastUsed: 3 },
+      { key: 'hd-a', bytes: 8 * MB, lastUsed: 3 },
+      { key: 'hd-b', bytes: 8 * MB, lastUsed: 3 },
+    ];
+    expect(REST_BUDGET).toBe(24 * MB);
+    // la spéciale, puis le plus ancien, puis du dernier écran juste ce qu’il faut ; les pictos restent
+    expect(toRest(t)).toEqual(['hds-x', 'hd-vieux', 'vxf-decor']);
+  });
+
   it('sous le plafond, rien n’est retiré', () => {
     const t: TexInfo[] = [
       { key: 'hd-a', bytes: 20 * MB, lastUsed: 1 },
       { key: 'hd-b', bytes: 20 * MB, lastUsed: 2 },
     ];
     expect(toEvict(t, new Set())).toEqual([]);
-    expect(TEXTURE_BUDGET).toBe(64 * MB);
+    expect(TEXTURE_BUDGET).toBe(48 * MB);
   });
 
   it('au-dessus : le plus ancien d’abord, et on s’arrête dès que ça tient', () => {
