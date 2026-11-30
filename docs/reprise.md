@@ -10,8 +10,8 @@
 - Vérifier au début : quels plugins existent dans le cloud (superpowers, egm, unslop, easel étaient installés sur le Mac) ;
   si un Chrome / Chromium est disponible pour `simulations/mesure-combat.mjs` ; le jeton Supabase est dans les secrets de
   l'environnement cloud (`docs/connexion-comptes.md` §2.1 ; rien toucher sans l'accord du propriétaire).
-- Plus pressé : la suppression complète du compte côté serveur (exigée par Apple, la première version est en cours
-  d'examen), avec l'accord du propriétaire pour toucher à Supabase.
+- Plus pressé : la suppression complète du compte côté serveur (exigée par Apple ; première version acceptée le 30/11,
+  v0.84.0 envoyée sur TestFlight le 30/11, envoi n°6), avec l'accord du propriétaire pour toucher à Supabase.
 - Les deux relectures indépendantes du 29/11 (moteur unique, combats courts) sont faites et corrigées en v0.83.0 ; ce qui
   reste d'elles est noté à la fin des deux plans (`docs/superpowers/plans/`).
 
@@ -40,7 +40,7 @@
 
 - **v0.80.3** (29/11) : revue complète et corrections (sauvegarde en ligne, connexion, version minimum, favori de la liste
   de vœux, copie de secours, écrans). Rapport et décisions du propriétaire : https://claude.ai/artifact/7yfjBYX7RUkG2NZtVE7Eze ;
-  détail : `docs/journal.md`, ligne v0.80.3. Plus d'envoi TestFlight ni Android avant l'acceptation de la première version.
+  détail : `docs/journal.md`, ligne v0.80.3. Première version acceptée par Apple le 30/11 : envois TestFlight sur demande du propriétaire.
 
 - **v0.80.0** (29/11) : liste de vœux (portail normal), aide discrète en cas de blocage (jamais affichée), combats à la
   vitesse d'avant mais coups plus forts (vie ×0,62) et déplacements cohérents, campagne recalée (fin vers le jour 171),

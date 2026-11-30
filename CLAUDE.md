@@ -27,9 +27,8 @@ une partie (`grep -n`) avant de la retoucher, plutôt que de tout relire.
 sort se joue alors avec les images de l'attaque ; ni les pages légales `*.html`, `icone-512/1024.png`), à republier à chaque envoi.
 - Publier : changer `src/game/version.ts`, `npx tsc --noEmit`, `npm test`, `npm run build`, une note courte dans
   `docs/journal.md`, commit, envoi, copie claude.ai.
-- **RÈGLE DU PROPRIÉTAIRE (29/11) : plus aucun envoi TestFlight ni Android tant que la première version (envois n°1 à 5
-  du 28/11) n'est pas acceptée par Apple.** D'ici là, toutes les modifications vont seulement sur le site de test (envoi
-  sur la branche). Une fois l'application acceptée, on enverra une nouvelle mise à jour, sur sa demande.
+- **Première version acceptée par Apple le 30/11.** Les envois TestFlight se font **seulement sur demande du propriétaire**
+  (envoi n°6 = v0.84.0 le 30/11) ; sinon les modifications vont seulement sur le site de test (envoi sur la branche).
 - **TestFlight** (28/11, même méthode qu'AVA) : GitHub → Actions → « TestFlight » → Run workflow. Le fichier
   `.github/workflows/testflight.yml` vit sur la branche **`main`** (seul endroit où GitHub propose le bouton) et prend le
   jeu sur la branche choisie (par défaut celle du site de test). Le jeu construit (`dist/`) est emballé en application
