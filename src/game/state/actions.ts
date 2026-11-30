@@ -646,6 +646,11 @@ export function fusionNeeds(uid: number, picks?: FusionPicks): { needs: FusionNe
   return { needs, crystals: setup.crystals, newStars: setup.newStars, ready, consumed: [...used] };
 }
 
+/** Ce héros peut-il être fusionné tout de suite (tout ce qu'il faut est là, choisi d'office) ? Pour les pastilles. */
+export function canFuseNow(uid: number): boolean {
+  return !!fusionNeeds(uid)?.ready;
+}
+
 function doFusion(s: PlayerState, plan: FusionPlan, gain: Gain) {
   for (const uid of plan.consumed) {
     const h = heroByUid(s, uid);

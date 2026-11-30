@@ -3,7 +3,7 @@ import {
   ARENA_FREE_TICKETS, DAILY_CHESTS, DAILY_QUESTS,
   GUILD_BOSS_ATTEMPTS, UNLOCKS, WEEKLY_CHESTS, WEEKLY_QUESTS, type Feature,
 } from '../../core/data/modes';
-import { dungeonAttemptsLeft, eventOf, eventTriesLeft, fusionPreview, missionEnd, passLevel, questPoints } from '../state/actions';
+import { canFuseNow, dungeonAttemptsLeft, eventOf, eventTriesLeft, missionEnd, passLevel, questPoints } from '../state/actions';
 import { canLevelUp, heroByUid, idlePreview, isUnlocked } from '../state/selectors';
 import { now } from '../state/store';
 import type { PlayerState } from '../state/types';
@@ -14,11 +14,14 @@ export function isNew(s: PlayerState, f: Feature): boolean {
 
 export const dots = {
   campaign: (s: PlayerState) => idlePreview(s).hours >= 2 || s.daily.fastLoot === 0,
+  // un héros de la section à monter, ou n'importe quel héros qu'on peut fusionner (30/11)
   heroes: (s: PlayerState) =>
     s.formation.some(([uid]) => {
       const h = heroByUid(s, uid);
-      return !!h && (canLevelUp(s, h) || !!fusionPreview(uid).plan);
-    }),
+      return !!h && canLevelUp(s, h);
+    }) || dots.fusion(s),
+  /** Au moins un héros peut être fusionné tout de suite (pastille sur Fusion et sur ces héros, 30/11). */
+  fusion: (s: PlayerState) => s.heroes.some((h) => canFuseNow(h.uid)),
   summon: (s: PlayerState) => s.wallet.scrolls >= 1 || s.wallet.basicScrolls >= 1 || s.wallet.redScrolls >= 1,
   missions: (s: PlayerState) =>
     s.daily.missions.some((m) => !m.claimed && (!m.startedAt || now() >= missionEnd(m))),

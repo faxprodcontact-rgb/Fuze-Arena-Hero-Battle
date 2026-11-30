@@ -7,7 +7,8 @@ import { heroDef, isJoker, jokerId } from '../../../core/data/heroes';
 import { ELEMENTS, RARITIES, type Element, type Hero } from '../../../core/types';
 import { heroImage } from '../../art';
 import { fmt, t } from '../../i18n';
-import { claimJoker, fusionPreview } from '../../state/actions';
+import { canFuseNow, claimJoker } from '../../state/actions';
+import { dots } from '../dots';
 import { canLevelUp, heroPower, teamHeroes, teamPower, type TeamKind } from '../../state/selectors';
 import { useGame } from '../../state/store';
 import type { PlayerState } from '../../state/types';
@@ -82,7 +83,7 @@ function Hall() {
         <button class="sum-med hall-med" onClick={() => open({ type: 'fusion' })}>
           <span class="sum-med-icon"><Icon name="fusion" size={30} /></span>
           <span class="sum-med-label">{t('fusion.title')}</span>
-          {s.formation.some(([u]) => !!fusionPreview(u).plan) && <span class="dot" />}
+          {dots.fusion(s) && <span class="dot" />}
         </button>
       </div>
       <div class="sum-side sum-right">
@@ -152,7 +153,7 @@ function HeroList() {
                 selected={inTeam.has(h.uid)}
                 onClick={() => !isJoker(h.defId) && open({ type: 'hero', uid: h.uid })}
               />
-              {inTeam.has(h.uid) && canLevelUp(s, h) && <RedDot />}
+              {((inTeam.has(h.uid) && canLevelUp(s, h)) || canFuseNow(h.uid)) && <RedDot />}
             </div>
           ))}
         </div>
