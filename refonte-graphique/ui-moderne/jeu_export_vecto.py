@@ -60,6 +60,11 @@ FPS_COUP = 14        # …et autour du coup (de COUP_AVANT ms avant à COUP_APRE
 # se serre plus avec le repos et l'attaque, et passe de 4-6 à 12-14 images par seconde. Si sa planche dépasse le budget,
 # l'outil la refait en descendant cette échelle (images par seconde loin du coup, autour du coup).
 SPE_FPS = [(12, 14), (10, 14), (8, 13), (7, 12), (6, 12)]
+# 30/11 (demande du propriétaire : « des mouvements moins saccadés ») : le repos passait à ~4 images par seconde et l'attaque
+# à 6 loin du coup. Ils montent à 12 (repos, attaque) et 14 (autour du coup) ; si la planche du repos et de l'attaque dépasse
+# le budget, l'outil la refait en descendant cette échelle (images par seconde du repos, de l'attaque, autour du coup). Les
+# `images` du repos et les `fps` de l'attaque écrits dans jeu.py sont ignorés.
+MAIN_FPS = [(12, 12, 14), (10, 10, 14), (8, 9, 14), (6, 7, 14), (4, 6, 14)]
 COUP_AVANT, COUP_APRES = 180, 260
 SAME = 4.0           # deux images de suite plus proches que ça (écart moyen sur les pixels peints, sur 255) n'en font qu'une
 
@@ -428,9 +433,12 @@ def index_at(ts, t):
     return best
 
 
-def export_one(folder, voir=None, allege=0):
+def export_one(folder, voir=None, allege=0, allege_main=0):
     jm = load_jeu(folder)
     A, D, J = jm.ANIM, jm.DESSIN, dict(jm.JEU)
+    # le repos et l'attaque : 12 images par seconde (14 autour du coup), moins si leur planche dépasse le budget
+    pose_fps, atk_fps, atk_coup = MAIN_FPS[min(allege_main, len(MAIN_FPS) - 1)]
+    J['attaque'] = dict(J['attaque'], fps=atk_fps, fps_coup=atk_coup)
     # la spéciale, sur sa propre planche : 12-14 images par seconde (moins si sa planche dépasse le budget : `allege`)
     sp_ = dict(J['speciale'])
     sp_['fps'], sp_['fps_coup'] = SPE_FPS[min(allege, len(SPE_FPS) - 1)]
@@ -470,7 +478,7 @@ def export_one(folder, voir=None, allege=0):
     anims = {}
     # ---- les images à rendre : pour chaque animation, chaque instant
     plan = {}
-    npose = J['pose'].get('images', POSE_IMAGES)
+    npose = max(POSE_IMAGES, int(round(period * pose_fps / 1000.0)))
     plan['pose'] = dict(genre='pose', ts=[i * period / npose for i in range(npose)], dur=period, cfg=J['pose'])
     for which, act_default, keys_name in (('attaque', 'attack', 'ATTACK'), ('speciale', 'special', 'SPECIAL')):
         cfg = J[which]
@@ -874,10 +882,12 @@ def export_one(folder, voir=None, allege=0):
     D.build = cap.orig
     report.append('%s : spéciale à %s/%s images par seconde%s' % (
         name, J['speciale']['fps'], J['speciale']['fps_coup'], ' (allégée, niveau %d)' % allege if allege else ''))
+    report.append('%s : repos à %s images par seconde, attaque à %s/%s%s' % (
+        name, pose_fps, atk_fps, atk_coup, ' (allégés, niveau %d)' % allege_main if allege_main else ''))
     print('\n'.join(report))
     if mb > MEM_MAX:
         print('%s : ATTENTION, la planche du repos et de l’attaque dépasse le budget' % name)
-    return smb, True
+    return smb, mb
 
 
 # ======================================================================== planche de contrôle
@@ -1013,10 +1023,15 @@ def main():
     if '--un' in args:
         args.remove('--un')
         # l'éclat de la spéciale grossit les images : au-delà du budget, on refait en allégeant (jamais au-delà)
-        for n in range(5):
-            mb, ec = export_one(folder_of(args[0]), voir, n)
-            if mb <= MEM_MAX or not ec:
+        # idem pour la planche du repos et de l'attaque (30/11), chacune descend sa propre échelle
+        n = m = 0
+        while True:
+            smb, mb = export_one(folder_of(args[0]), voir, n, m)
+            more_s = smb > MEM_MAX and n < len(SPE_FPS) - 1
+            more_m = mb > MEM_MAX and m < len(MAIN_FPS) - 1
+            if not (more_s or more_m):
                 break
+            n, m = n + more_s, m + more_m
         return
     if '--assembler' in args:
         assemble()
