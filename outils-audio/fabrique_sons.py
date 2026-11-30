@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Fabrique les sons du jeu (29/11/2026, demande du propriétaire : tout gratuit, musiques calmes « chill house »).
+"""Fabrique les sons du jeu (29/11/2026, demande du propriétaire : tout gratuit, musiques calmes « chill house » ;
+30/11 : musiques remplacées par de la fantaisie orchestrale, choix du propriétaire sur une page d'écoute).
 
     python3 outils-audio/fabrique_sons.py                         # les effets : planche + table
     python3 outils-audio/fabrique_sons.py --musiques <dossier>    # en plus : les 4 musiques (MP3 d'origine, SOURCES.md)
@@ -324,13 +325,19 @@ def sprite() -> None:
     print(f"{len(table)} sons, {pos / SR:.1f} s, {(OUT / 'sons.mp3').stat().st_size / 1024:.0f} Ko")
 
 
+# Les morceaux faits pour tourner en boucle sans coupure : pas de fondu (il s'entendrait à chaque tour).
+SANS_FONDU = {'accueil'}
+
+
 def musiques(src: Path) -> None:
     for name in ('accueil', 'menus', 'combat', 'evenement'):
-        inp = src / f'{name}.mp3'
+        inp = next(p for p in sorted(src.glob(f'{name}.*')))   # MP3 ou WAV d'origine (SOURCES.md)
         dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(inp)],
                                    check=True, capture_output=True, text=True).stdout)
         out = OUT / f'musique-{name}.mp3'
-        af = f'loudnorm=I=-18:TP=-1.5:LRA=11,afade=t=in:d=1.5,afade=t=out:st={dur - 3:.2f}:d=3'
+        af = 'loudnorm=I=-18:TP=-1.5:LRA=11'
+        if name not in SANS_FONDU:
+            af += f',afade=t=in:d=1.5,afade=t=out:st={dur - 3:.2f}:d=3'
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(inp), '-af', af, '-ac', '2', '-ar', str(SR), '-c:a', 'libmp3lame',
                         '-b:a', '112k', str(out)], check=True)
         print(f"{out.name} : {dur:.0f} s, {out.stat().st_size / 1e6:.1f} Mo")

@@ -15,7 +15,25 @@ sur les pages officielles avant le téléchargement.
 Les sorts de feu, de vent et de terre, les tirs, les carillons (niveau, victoire, défaite, Légendaire) sont fabriqués
 par `fabrique_sons.py` (bruit filtré et cloches de synthèse) : aucune licence.
 
-## Musiques (licence Pixabay)
+## Musiques (30/11, licence CC0 : domaine public, aucune mention obligatoire)
+
+Fantaisie orchestrale (le propriétaire a écarté la « chill house » du 29/11) : 12 morceaux d'OpenGameArt proposés sur une
+page d'écoute (https://claude.ai/artifact/BBzEz1EcrksUYwf84gXsGW), licence lue sur la page de chaque morceau ; choix du
+propriétaire le 30/11 : accueil 1, menus 2, combat 2, événement 2.
+
+| Fichier du jeu | Morceau | Auteur | Page | Fichier d'origine |
+|---|---|---|---|---|
+| `musique-accueil.mp3` | Medieval: The Bard's Tale (version boucle, sans fondu) | RandomMind | https://opengameart.org/content/medieval-the-bards-tale | `Loop_The_Bards_Tale.wav` |
+| `musique-menus.mp3` | A New Town | cynicmusic (The Cynic Project, pixelsphere.org : mention de courtoisie demandée, pas obligatoire) | https://opengameart.org/content/a-new-town-rpg-theme | `025_A_New_Town.mp3` |
+| `musique-combat.mp3` | Medieval: Battle | RandomMind | https://opengameart.org/content/medieval-battle | `battle_1.wav` |
+| `musique-evenement.mp3` | Fantasy Choir 2 | César da Rocha (cesisco) | https://opengameart.org/content/fantasy-choir-3-orchestral-pieces | `FantasyChoir24bit.zip` (2e morceau) |
+
+Les fichiers d'origine ne sont pas dans le dépôt : les retélécharger depuis ces pages, les nommer `accueil.*`, `menus.*`,
+`combat.*`, `evenement.*` dans un dossier, puis `python3 outils-audio/fabrique_sons.py --musiques <dossier>` (-18 LUFS,
+112 kbit/s ; fondu d'entrée et de sortie sauf pour les morceaux faits pour boucler, `SANS_FONDU`).
+
+## Anciennes musiques (29/11, retirées le 30/11, licence Pixabay)
+
 
 Gratuites, sans mention obligatoire, utilisables dans un jeu (y compris vendu) ; interdit : revendre ou distribuer le
 morceau seul, tel quel. Zone grise : la publicité et les bandes-annonces (lire les conditions de Pixabay avant).

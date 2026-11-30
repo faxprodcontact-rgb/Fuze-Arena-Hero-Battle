@@ -15,7 +15,7 @@
 - Les deux relectures indépendantes du 29/11 (moteur unique, combats courts) sont faites et corrigées en v0.83.0 ; ce qui
   reste d'elles est noté à la fin des deux plans (`docs/superpowers/plans/`).
 
-## Version en ligne : v0.85.0
+## Version en ligne : v0.85.1
 
 - **v0.84.0** (nuit du 29 au 30/11, tout ce qui avait été validé l'après-midi) : sortie de secours du tutoriel (15 s) ;
   Colisée retiré (insignes rendus en jetons d'arène par courrier) ; tchat à phrases toutes faites et autocollants ;

@@ -142,11 +142,11 @@ sort se joue alors avec les images de l'attaque ; ni les pages légales `*.html`
   **Fonds de combat en vectoriel** (27/11, les 8 clans) : `refonte-graphique/ui-moderne/fonds/<clan>/<clan>.py` (modèle `kael/`), images
   `public/art/vecto/fonds/`, calques dans `src/game/fond-vecto.ts` GÉNÉRÉ par `fonds/assemble_ts.py` (chaque clan écrit son `meta.json`) ;
   lus par `bg/fond-px.ts`. Le combat agrandit ×1,4 et ne montre que x 84-506 ; plateforme dès y 800 ; cartes dès 985.
-- **Sons et musique** (29/11, choix du propriétaire : tout gratuit, musiques calmes « chill house », jamais de musique
-  pixel) : `src/game/audio.ts` (effets en Web Audio, musiques en `<audio>` branchés sur Web Audio pour le volume iPhone,
+- **Sons et musique** (29/11, choix du propriétaire : tout gratuit, jamais de musique pixel ; **musiques en fantaisie
+  orchestrale depuis le 30/11**, la « chill house » est écartée) : `src/game/audio.ts` (effets en Web Audio, musiques en `<audio>` branchés sur Web Audio pour le volume iPhone,
   tout démarre au premier toucher ; réglages Sons / Musique). Effets : UNE planche `public/art/audio/sons.mp3` +
   `src/game/sons.ts` GÉNÉRÉS par `python3 outils-audio/fabrique_sons.py` (sons libres CC0 dans `outils-audio/sources/`
-  + sorts de feu, vent, terre, tirs et carillons fabriqués par le script). Musiques Pixabay (accueil, menus, combat,
+  + sorts de feu, vent, terre, tirs et carillons fabriqués par le script). Musiques OpenGameArt CC0 (accueil, menus, combat,
   Événement/boss) : `public/art/audio/musique-*.mp3`, refaites par `--musiques <dossier>`. Licences et pages :
   **`outils-audio/SOURCES.md`** (à garder à jour : rien sans licence vérifiée). Le combat de l'accueil est silencieux
   (`quiet` d'idle-scene.ts) ; un son de combat passe par `playSfx` de fight-view.ts (jamais `sound` : c'est Phaser).
