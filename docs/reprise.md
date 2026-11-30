@@ -53,7 +53,7 @@
 - v0.78.0 : sauvegarde en ligne, connexion dans les applications ; TestFlight et APK Android faits le 28/11.
 
 - Site de test : https://faxprodcontact-rgb.github.io/Fuze-Arena-Hero-Battle/ (branche `claude/nifty-cori-j7efrw`).
-- Copie claude.ai : https://claude.ai/artifact/EigGhykFPgfeb7L1UoYfDX (version 125 = v0.86.1, sans les planches de spéciales `*-s.webp` (le sort s'y joue avec les images de l'attaque), avec les effets et les 4 musiques (511 fichiers, la limite) ; sans les pages légales ni les grandes icônes des boutiques, limite de 511 fichiers).
+- Copie claude.ai : https://claude.ai/artifact/EigGhykFPgfeb7L1UoYfDX (version 126 = v0.86.2, sans les planches de spéciales `*-s.webp` (le sort s'y joue avec les images de l'attaque), avec les effets et les 4 musiques (511 fichiers, la limite) ; sans les pages légales ni les grandes icônes des boutiques, limite de 511 fichiers).
 - Tout ouvrir pour tester : `?tout=1` (rester ouvert sur le téléphone), `?tout=0` pour revenir au jeu normal.
 
 ## Fait pendant cette conversation (27-28/11)
