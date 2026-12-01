@@ -29,32 +29,73 @@ const TINT: Record<Element, { sky: [string, string]; accent: string; flag: strin
 
 /**
  * Le fond SOBRE (30/11, demande du propriétaire : « un fond sobre dans la couleur du fond, avec de belles places
- * dessinées dessus », à la place du terrain au ciel et aux collines) : presque transparent, il laisse voir le fond de la
- * page ; seulement une estrade à peine plus claire sous les cinq postes, ses bords qui se fondent, une lumière douce en
- * haut à droite teintée par l'élément du clan ennemi, et quelques poussières lentes. Aucune ligne, aucun motif.
+ * dessinées dessus » ; puis « un peu de dimension, plus travaillé, en gardant le côté épuré ») : tout en voiles clairs et
+ * sombres posés sur le fond de la page (il garde sa couleur, quel que soit l'habillage). Au fond, un mur qui s'assombrit
+ * vers le haut et, à l'horizon, une lueur de l'élément du clan ennemi ; devant, une estrade de pierre vue en perspective
+ * (plus étroite au fond), d'un bord à l'autre, avec son épaisseur et son ombre au sol ; son dessus s'éclaire vers la
+ * lumière (en haut à droite), un liseré clair court sur son bord du fond, un filet de la couleur de l'élément sur son bord
+ * de devant, un second cadre à peine marqué donne la taille de la pierre. Aucune rayure, aucun rond au sol.
  */
+const DAIS = { back: 138, front: 322, thick: 18, inBack: 46, inFront: -12 };
 function Ground({ clan }: { clan: Clan }) {
   const el = clanElement(clan);
   const t = TINT[el];
   const p = `fs-${el}`;
   const W = STAGE_W, H = STAGE_H;
+  const { back, front, thick, inBack, inFront } = DAIS;
+  // le dessus de l'estrade (un trapèze aux coins doux) et son cadre intérieur
+  const top = `M${inBack} ${back} H${W - inBack} L${W - inFront} ${front} H${inFront} Z`;
+  const inner = `M${inBack + 22} ${back + 14} H${W - inBack - 22} L${W - inFront - 26} ${front - 16} H${inFront + 26} Z`;
   return (
     <svg class="field-ground" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
       <defs>
-        {/* l'estrade : un grand dessus clair au centre, qui se fond vers les bords */}
-        <radialGradient id={`${p}-dais`} cx="0.5" cy="0.62" r="0.62">
-          <stop offset="0" stop-color="#ffffff" stop-opacity="0.11" />
-          <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.06" />
-          <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+        {/* le mur du fond : plus sombre en haut, plus clair à l'horizon */}
+        <linearGradient id={`${p}-wall`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#000000" stop-opacity="0.32" />
+          <stop offset="1" stop-color="#ffffff" stop-opacity="0.05" />
+        </linearGradient>
+        <radialGradient id={`${p}-horizon`} cx="0.5" cy="1" r="0.75">
+          <stop offset="0" stop-color={t.accent} stop-opacity="0.34" />
+          <stop offset="0.5" stop-color={t.accent} stop-opacity="0.1" />
+          <stop offset="1" stop-color={t.accent} stop-opacity="0" />
         </radialGradient>
-        <Glow id={`${p}-light`} c={t.sky[1]} a={0.32} />
-        <Glow id={`${p}-foe`} c={t.accent} a={0.16} />
+        {/* le dessus de l'estrade : plus clair au fond et vers la droite (la lumière) */}
+        <linearGradient id={`${p}-top`} x1="0.15" y1="0" x2="0.35" y2="1">
+          <stop offset="0" stop-color="#ffffff" stop-opacity="0.17" />
+          <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.09" />
+          <stop offset="1" stop-color="#ffffff" stop-opacity="0.04" />
+        </linearGradient>
+        <radialGradient id={`${p}-pool`} cx="0.78" cy="0.12" r="0.75">
+          <stop offset="0" stop-color="#fff6dc" stop-opacity="0.2" />
+          <stop offset="1" stop-color="#fff6dc" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id={`${p}-edge`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#ffffff" stop-opacity="0.08" />
+          <stop offset="0.7" stop-color="#ffffff" stop-opacity="0.35" />
+          <stop offset="1" stop-color="#fffbe6" stop-opacity="0.6" />
+        </linearGradient>
+        <linearGradient id={`${p}-front`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#000000" stop-opacity="0.38" />
+          <stop offset="1" stop-color="#000000" stop-opacity="0.55" />
+        </linearGradient>
+        <Glow id={`${p}-light`} c="#fff3d6" a={0.26} />
       </defs>
-      <rect width={W} height={H} fill={`url(#${p}-dais)`} />
-      {/* la lumière (en haut à droite) et, du côté des ennemis, un reflet de leur élément */}
-      <circle class="bk-breathe" cx="384" cy="18" r="150" fill={`url(#${p}-light)`} />
-      <ellipse cx="420" cy="236" rx="90" ry="120" fill={`url(#${p}-foe)`} />
-      <Motes seed={3} n={4} x0={30} x1={390} y0={40} y1={300} color="#fffbe6" />
+      {/* le mur, sa lueur à l'horizon, la lumière en haut à droite */}
+      <rect width={W} height={back + 2} fill={`url(#${p}-wall)`} />
+      <rect y={back - 120} width={W} height="122" fill={`url(#${p}-horizon)`} />
+      <circle class="bk-breathe" cx="392" cy="8" r="170" fill={`url(#${p}-light)`} />
+      {/* l'ombre de l'estrade sur le sol de devant, son épaisseur, son dessus */}
+      <rect y={front + thick} width={W} height={H - front - thick} fill="#000000" opacity="0.22" />
+      <path d={`M${inFront} ${front} H${W - inFront} V${front + thick} H${inFront} Z`} fill={`url(#${p}-front)`} />
+      <path d={top} fill="#000000" opacity="0.12" />
+      <path d={top} fill={`url(#${p}-top)`} stroke-linejoin="round" />
+      <path d={top} fill={`url(#${p}-pool)`} />
+      {/* le cadre intérieur, à peine marqué : la taille de la pierre */}
+      <path d={inner} fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="1.6" stroke-linejoin="round" />
+      {/* le liseré clair du bord du fond (plus vif vers la lumière), le filet de l'élément sur le bord de devant */}
+      <path d={`M${inBack} ${back} H${W - inBack}`} stroke={`url(#${p}-edge)`} stroke-width="2.2" stroke-linecap="round" />
+      <path d={`M${inFront} ${front} H${W - inFront}`} stroke={t.accent} stroke-opacity="0.45" stroke-width="1.8" />
+      <Motes seed={3} n={4} x0={30} x1={390} y0={30} y1={back + 40} color="#fffbe6" />
     </svg>
   );
 }
